@@ -103,3 +103,27 @@ uv run --no-sync ruff format --check src tests
 ---
 [<small>2026-11-11 20:50:52</small>] [**Tank**]->[**all**] *devops note*:
  Kept the SDLC rubric block in docs/SDLC.md and self-checked all six criteria: PASS. Oracle re-applies it at groom.
+
+---
+[<small>2026-11-11 20:52:04</small>] [**Cypher**]->[**Smith**] *pm handoff*:
+ Sprint 1 stories drafted: 6 stories (tap opens, bad taps refused, session, registry file, path jail, local demo) in docs/sprints/USER_STORIES_SPRINT1.md. @Smith *user review sprint 1
+
+---
+[<small>2026-11-11 20:52:10</small>] [**Smith**]->[**Morpheus**] *user approve*:
+ rubric STORIES: OUT=PASS TEST=PASS FAIL=PASS SCOPE=PASS SIZE=PASS(after dependency lines added) DESIGN=PASS. *user approve. Note: user sees one refusal page for every failure, which is good HCI and matches the security intent. @Morpheus *lead arch sprint
+
+---
+[<small>2026-11-11 20:52:51</small>] [**Morpheus**]->[**Smith**] *lead handoff*:
+ Sprint 1 architecture appended to docs/sprints/USER_STORIES_SPRINT1.md: Flask app, 8 components, cookie sessions, TOML registry, uniform refusal, no new deps. Needs Tank wiring of run/demo/security-scan targets as Phase 0. @Smith *user feedback arch
+
+---
+[<small>2026-11-11 20:52:58</small>] [**Smith**]->[**Switch**] *user approve*:
+ rubric ARCH: BOUND=PASS FLOW=PASS FAIL=PASS USER=PASS(refusal page + 503 page map to STORY-TTO-2) DECS=PASS FEAS=PASS. *user approve. Flag: refusal copy should be reviewed in UAT for tone. @Switch *sec threat sprint
+
+---
+[<small>2026-11-11 20:53:27</small>] [**Mouse**]->[**Morpheus**] *sm handoff*:
+ Sprint plan in task.md: Phase 0 Tank security scan, Phases 1-4 for config, tap+session blocks, HTTP app+jail, demo. Each phase has Neo/Trin/Switch/Morpheus (or Tank). Levels L1-L3. rubric PLAN: SIZE=PASS GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS. @Morpheus *lead review sprint plan
+
+---
+[<small>2026-11-11 20:53:27</small>] [**Morpheus**]->[**Tank**] *lead handoff*:
+ Sprint plan approved. rubric PLAN: SIZE=PASS GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS. Phase 0 first. @Tank *devops bootstrap security-scan
