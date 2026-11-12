@@ -136,7 +136,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 <!-- RUBRIC-START -->
 ## Check — SDLC
 
-- [x] **PASS** — `TRUE` (Does it describe what exists today?): Everything stated as present was run on 2026-11-11 (`distclean`, `install`, `test`, `install`, `lint`). Not-yet-built items (`run`, `security-scan`, deploy, `docs/DECISIONS.md`) are labelled as such in sections 3, 5, 6, 8 and 9.
+- [x] **PASS** — `TRUE` (Does it describe what exists today?): Everything stated as present was run on 2026-11-11 (`distclean`, `install`, `test`, `install`, `lint`). Not-yet-built items (`run`, deploy, `docs/DECISIONS.md`) are labelled as such in sections 3, 5, 6, 8 and 9.
 - [x] **PASS** — `WHOLE` (Can a newcomer find every part of the lifecycle?): All ten sections are filled in; CI/deploy says "None" with a reason.
 - [x] **PASS** — `CLEAN` (Could someone go from a fresh checkout to passing tests using only this?): Section 2 lists prerequisites (`uv`, `make`, Python 3.13) and the two commands, in order.
 - [x] **PASS** — `CLASS` (Can a reader tell how *their* change must be handled?): Section 6 gives four classes, each with proposer, approver, gates and where it is recorded.

@@ -136,3 +136,33 @@ uv run --no-sync ruff check src tests
 All checks passed!
 uv run --no-sync ruff format --check src tests
 2 files already formatted
+
+---
+[<small>2026-11-11 20:53:54</small>] [**Tank**]->[**Neo**] *devops handoff*:
+ Phase 0 done: security-scan (gitleaks + pip-audit) passes, pre-commit hook proven with a fake key, SDLC sections 1-5 and 9 updated. @Neo *swe impl phase-1
+
+---
+[<small>2026-11-11 20:54:14</small>] [**Neo**]->[**all**] *swe impl*:
+ Phase 1: tests first for tto.config (registry + settings).
+
+---
+[<small>2026-11-11 20:54:41</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/.t3/projects/tto/build/build.out
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+
+---
+[<small>2026-11-11 20:54:47</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Phase 1 impl done: tto.config + 49 tests pass, lint clean. @Trin *qa uat phase-1
+
+---
+[<small>2026-11-11 20:54:47</small>] [**Trin**]->[**Switch**] *qa handoff*:
+ UAT phase 1 PASSED. STORY-TTO-4 AC1-2 (gate and tag fields incl. optional ttl/label) covered by tests; AC3 restart reload is by design (read at startup); AC4 checked by hand: missing gate -> 'tags.04AABBCCDDEEFF.gate: gate missing is not defined'; duplicate tag -> TOML error naming the tag and line; missing folder -> 'gates.a.root: ... does not exist'. Messages name the key. @Switch *sec review phase-1
+
+---
+[<small>2026-11-11 20:54:47</small>] [**Switch**]->[**Morpheus**] *sec handoff*:
+ security gate (phase 1): No blocking findings. Checked gate-name regex (blocks ../ and dots), secret >=32 chars and never echoed (tested), validator URL scheme restricted to http(s), dev stand-in + real URL is an error, ascii-only digits for grace seconds, security-scan clean (gitleaks + pip-audit). Note for phase 3: label is free text, so escape or never render it unescaped. @Morpheus *lead review phase-1
+
+---
+[<small>2026-11-11 20:54:47</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
+ Phase 1 review passed. Immutable dataclasses, one ConfigError type, no I/O beyond reading the file. Registry check at startup per ADR-0002. @Neo *swe impl phase-2

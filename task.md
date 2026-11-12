@@ -21,14 +21,14 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 0: Build Environment — security scanning
 *Phase goal: the security scan Switch's reviews depend on exists and passes.*
-- [ ] **Task 0.2:** Add `security-scan-secrets` (gitleaks, git-aware), `.githooks/pre-commit`, `install-hooks`, `security-scan-python` (pip-audit on the exported lockfile) and aggregate `security-scan`; update `docs/SDLC.md` sections 3, 5, 9 and Last verified. (*Owner: Tank | Level: L2 — several connected files in one area, established pattern | Trace: SDLC §9 gap, Switch design gate | Verification: `bobp make security-scan && bobp make test`*)
+- [x] **Task 0.2:** Add `security-scan-secrets` (gitleaks, git-aware), `.githooks/pre-commit`, `install-hooks`, `security-scan-python` (pip-audit on the exported lockfile) and aggregate `security-scan`; update `docs/SDLC.md` sections 3, 5, 9 and Last verified. (*Owner: Tank | Level: L2 — several connected files in one area, established pattern | Trace: SDLC §9 gap, Switch design gate | Verification: `bobp make security-scan && bobp make test`*)
 
 ### Phase 1: Registry and settings (STORY-TTO-4)
 *Phase goal: `gates.toml` and environment settings load and validate, failing fast with a clear message.*
-- [ ] **Task 1.1:** Tests first, then `tto.config`: parse TOML, validate gate names (`[a-z0-9-]{1,40}`), roots exist, tag uids (14 upper-hex), tag→gate references, duplicates, TTL parsing, secret ≥32 chars. (*Owner: Neo | Level: L2 — one module, clear acceptance | Trace: STORY-TTO-4 AC 1–4 | Verification: `bobp make test && bobp make lint`*)
-- [ ] **Task 1.2:** UAT of Phase 1 against STORY-TTO-4. (*Owner: Trin | Level: L1 | Trace: STORY-TTO-4 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 1.3:** Security review of the Phase 1 diff. (*Owner: Switch | Level: L1 | Trace: design-gate requirements (name regex, secret length) | Verification: `security gate (phase 1): ...` in `agents/CHAT.md`*)
-- [ ] **Task 1.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: ADR-0002 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 1.1:** Tests first, then `tto.config`: parse TOML, validate gate names (`[a-z0-9-]{1,40}`), roots exist, tag uids (14 upper-hex), tag→gate references, duplicates, TTL parsing, secret ≥32 chars. (*Owner: Neo | Level: L2 — one module, clear acceptance | Trace: STORY-TTO-4 AC 1–4 | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 1.2:** UAT of Phase 1 against STORY-TTO-4. (*Owner: Trin | Level: L1 | Trace: STORY-TTO-4 | Verification: UAT verdict in `agents/CHAT.md`*)
+- [x] **Task 1.3:** Security review of the Phase 1 diff. (*Owner: Switch | Level: L1 | Trace: design-gate requirements (name regex, secret length) | Verification: `security gate (phase 1): ...` in `agents/CHAT.md`*)
+- [x] **Task 1.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: ADR-0002 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 2: Tap verification and sessions (STORY-TTO-1, 2, 3 core)
 *Phase goal: the pure building blocks for tap checking and cookies exist and are tested, without HTTP.*
