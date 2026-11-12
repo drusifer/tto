@@ -12,7 +12,11 @@ sequenceDiagram
     participant Trin
     participant Switch
     participant Morpheus
-    Note over User,Morpheus: 📅 2026-11-11
+    participant Cypher
+    participant Smith
+    participant Mouse
+    participant Tank
+    Note over User,Tank: 📅 2026-11-11
     User->>All: "request"
     Note right of User: "Owner: only one registry<br/>format, YAML (replaces<br/>TOML, no dual support).<br/>Tier 2 change:<br/>Cypher+Morpheus<br/>combined, then Neo. @Neo<br/>*swe impl y…"
     Neo->>Trin: "swe handoff"
@@ -23,4 +27,20 @@ sequenceDiagram
     Note right of Switch: "security gate (yaml-<br/>registry): No blocking<br/>findings. Quick pass:<br/>only SafeLoader is used<br/>(python/object tags<br/>rejected, tested),<br/>duplicate k…"
     Morpheus->>All: "lead handoff"
     Note right of Morpheus: "Review passed. Format<br/>swap is confined to<br/>load_registry and<br/>_StrictLoader,<br/>validation unchanged.<br/>ADR-0002 amended, SDLC<br/>dependency line and…"
+    User->>All: "request"
+    Note right of User: "Owner direction for<br/>Sprint 2: one standalone<br/>gate page for every gate<br/>(grayscale -> color on<br/>valid tap -> click to<br/>open -> gated content),…"
+    User->>All: "request"
+    Note right of User: "/sprint 2. Owner<br/>decisions: counters stay<br/>in tto this sprint,<br/>validator-side counting<br/>goes to the backlog.<br/>@Cypher *pm plan sprint<br/>2"
+    Cypher->>Smith: "pm handoff"
+    Note right of Cypher: "Sprint 2 stories: 7<br/>stories (STORY-<br/>TTO-7..13) in docs/sprin<br/>ts/USER_STORIES_SPRINT2.<br/>md, backlog in<br/>docs/BACKLOG.md. @Smith<br/>*user review spri…"
+    Smith->>Morpheus: "user approve"
+    Note right of Smith: "rubric STORIES: OUT=PASS<br/>TEST=PASS(after fixing<br/>9.5 from 'does nothing<br/>harmful' to an<br/>observable result)<br/>FAIL=PASS SCOPE=PASS<br/>SIZE=PASS(aft…"
+    Morpheus->>Smith: "lead handoff"
+    Note right of Morpheus: "Sprint 2 architecture<br/>appended to docs/sprints<br/>/USER_STORIES_SPRINT2.md<br/>: public shell +<br/>exchange API + jailed<br/>/content/ in a sandboxed<br/>frame…"
+    Smith->>Switch: "user approve"
+    Note right of Smith: "rubric ARCH: BOUND=PASS<br/>FLOW=PASS FAIL=PASS<br/>USER=PASS(each state<br/>maps to a story<br/>criterion, failure text<br/>plus red covers 12.4)<br/>DECS=PASS FE…"
+    Mouse->>Morpheus: "sm handoff"
+    Note right of Mouse: "Sprint 2 plan in<br/>task.md: Phase 0 Tank<br/>browser tests, 1 nested<br/>config, 2 strict counter<br/>+ exchange API, 3 spike<br/>S1 sandbox cookies, 4<br/>conte…"
+    Morpheus->>Tank: "lead handoff"
+    Note right of Morpheus: "Sprint plan approved.<br/>rubric PLAN: SIZE=PASS<br/>GATE=PASS VERIF=PASS<br/>ALIGN=PASS OWNER=PASS<br/>LEVEL=PASS. Order<br/>matters: Phase 3 must<br/>finish (and…"
 ```

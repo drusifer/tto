@@ -41,3 +41,35 @@ tests/test_validator.py ..........                                       [100%]
 ---
 [<small>2026-11-11 21:44:03</small>] [**Morpheus**]->[**all**] *lead handoff*:
  Review passed. Format swap is confined to load_registry and _StrictLoader; validation unchanged. ADR-0002 amended, SDLC dependency line and LESSONS updated. Ready to commit on the sprint branch.
+
+---
+[<small>2026-11-11 22:13:14</small>] [**User**]->[**all**] *request*:
+ Owner direction for Sprint 2: one standalone gate page for every gate (grayscale -> color on valid tap -> click to open -> gated content), themes are one CSS file per theme, tags nested under their gate in the config, counter strictly single-use, cmac exchanged for the existing signed cookie. @Cypher *pm plan sprint 2
+
+---
+[<small>2026-11-11 22:17:03</small>] [**User**]->[**all**] *request*:
+ /sprint 2. Owner decisions: counters stay in tto this sprint; validator-side counting goes to the backlog. @Cypher *pm plan sprint 2
+
+---
+[<small>2026-11-11 22:17:20</small>] [**Cypher**]->[**Smith**] *pm handoff*:
+ Sprint 2 stories: 7 stories (STORY-TTO-7..13) in docs/sprints/USER_STORIES_SPRINT2.md; backlog in docs/BACKLOG.md. @Smith *user review sprint 2
+
+---
+[<small>2026-11-11 22:17:20</small>] [**Smith**]->[**Morpheus**] *user approve*:
+ rubric STORIES: OUT=PASS TEST=PASS(after fixing 9.5 from 'does nothing harmful' to an observable result) FAIL=PASS SCOPE=PASS SIZE=PASS(after adding dependency lines) DESIGN=PASS. *user approve. HCI notes for later: the failure text must be words, not only red (12.4 covers it); keep the 'no tap' hint short. @Morpheus *lead arch sprint 2
+
+---
+[<small>2026-11-11 22:18:01</small>] [**Morpheus**]->[**Smith**] *lead handoff*:
+ Sprint 2 architecture appended to docs/sprints/USER_STORIES_SPRINT2.md: public shell + exchange API + jailed /content/ in a sandboxed frame; strict counter; nested config; CSS-file themes. BUILD-ENV CHANGE: adds JavaScript and Playwright+Chromium, so schedule a Tank Phase 0. Risk S1: sandboxed frame may not get the session cookie for its own assets; Phase 3 spikes it. @Smith *user feedback arch sprint 2
+
+---
+[<small>2026-11-11 22:18:01</small>] [**Smith**]->[**Switch**] *user approve*:
+ rubric ARCH: BOUND=PASS FLOW=PASS FAIL=PASS USER=PASS(each state maps to a story criterion; failure text plus red covers 12.4) DECS=PASS FEAS=PASS(Tank Phase 0 flagged). *user approve. UX note: the neutral 503 message should read differently from the configured failure text so people do not think their tag is bad. @Switch *sec threat sprint 2
+
+---
+[<small>2026-11-11 22:18:40</small>] [**Mouse**]->[**Morpheus**] *sm handoff*:
+ Sprint 2 plan in task.md: Phase 0 Tank browser tests; 1 nested config; 2 strict counter + exchange API; 3 spike S1 sandbox cookies; 4 content route; 5 shell + themes serving; 6 gate.js + a11y; 7 two themes + guide. rubric PLAN: SIZE=PASS(spike phase has 2 tasks, others Neo+Trin+Switch+Morpheus) GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS. @Morpheus *lead review sprint plan
+
+---
+[<small>2026-11-11 22:18:40</small>] [**Morpheus**]->[**Tank**] *lead handoff*:
+ Sprint plan approved. rubric PLAN: SIZE=PASS GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS. Order matters: Phase 3 must finish (and get owner approval if it needs allow-same-origin) before Phase 4. Phase 0 first. @Tank *devops sdlc browser tests
