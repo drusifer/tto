@@ -1,0 +1,5 @@
+#!/bin/sh
+# Block commits that contain secrets (gitleaks, staged changes only).
+echo "pre-commit: gitleaks secret scan"
+command -v gitleaks >/dev/null 2>&1 || { echo "gitleaks not found on PATH; install it before committing" >&2; exit 1; }
+exec gitleaks git --pre-commit --staged --redact

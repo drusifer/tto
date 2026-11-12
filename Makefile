@@ -1,4 +1,4 @@
-.PHONY: install test lint format build clean distclean help
+.PHONY: install test lint format build clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -20,6 +20,19 @@ format: ## Rewrite files to project style
 
 build: ## Build sdist and wheel into dist/
 	$(UV) build
+
+install-hooks: ## Point git at .githooks (secret-scan pre-commit)
+	git config core.hooksPath .githooks
+
+security-scan-secrets: ## Scan git history and tree for committed secrets (gitleaks)
+	gitleaks detect --source . --redact
+
+security-scan-python: ## Audit lockfile-pinned Python dependencies (pip-audit)
+	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
+	$(UV) export --frozen --no-hashes --no-emit-project -o .pip-audit-requirements.txt >/dev/null
+	$(UV) run --no-sync pip-audit --no-deps --disable-pip -r .pip-audit-requirements.txt; rc=$$?; rm -f .pip-audit-requirements.txt; exit $$rc
+
+security-scan: security-scan-secrets security-scan-python ## Run all security scans
 
 clean: ## Remove build outputs and caches (keeps .venv)
 	rm -rf dist build .pytest_cache .ruff_cache

@@ -127,3 +127,12 @@ uv run --no-sync ruff format --check src tests
 ---
 [<small>2026-11-11 20:53:27</small>] [**Morpheus**]->[**Tank**] *lead handoff*:
  Sprint plan approved. rubric PLAN: SIZE=PASS GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS. Phase 0 first. @Tank *devops bootstrap security-scan
+
+---
+[<small>2026-11-11 20:53:53</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/.t3/projects/tto/build/build.out
+=== make lint @ 2026-11-11 20:53:53 ===
+uv run --no-sync ruff check src tests
+All checks passed!
+uv run --no-sync ruff format --check src tests
+2 files already formatted

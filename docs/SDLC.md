@@ -16,7 +16,7 @@ ask `@Tank *devops sdlc <what and why>` — the mechanism and this document chan
 
 Runtime dependencies: Flask, Gunicorn (user decision: a web framework is allowed in tto, unlike the stdlib-only `contact_gateway`). Dev group: pytest, ruff.
 
-Other required tools: `uv` — installed per user (`~/.local/bin/uv`), not by `make install`; `make` — OS package; `bobp` — agent CLI, used only by agents.
+Other required tools: `gitleaks` — secret scanning — install from its releases (`~/.local/bin/gitleaks` here); `uv` — installed per user (`~/.local/bin/uv`), not by `make install`; `make` — OS package; `bobp` — agent CLI, used only by agents.
 
 ## 2. Setup
 
@@ -27,7 +27,7 @@ make install
 make test
 ```
 
-Prerequisites not installed by `make install`: `uv`, `make`, Python 3.13 (uv fetches it if absent).
+Prerequisites not installed by `make install`: `uv`, `make`, `gitleaks`, Python 3.13 (uv fetches it if absent). After cloning, run `make install-hooks` once.
 
 ## 3. Make targets
 
@@ -42,9 +42,13 @@ The Makefile is the contributor entry point; recipes call native tools. Agents r
 | `build` | `uv build` | sdist + wheel into `dist/` |
 | `clean` | removes `dist/ build/` and caches | keeps the environment |
 | `distclean` | `clean` + removes `.venv/` | |
+| `install-hooks` | `git config core.hooksPath .githooks` | enables the gitleaks pre-commit hook; run once per clone |
+| `security-scan-secrets` | `gitleaks detect --source . --redact` | git-aware; needs `gitleaks` on `PATH` |
+| `security-scan-python` | `uv export` → `pip-audit` on the pinned lockfile | `pip-audit` is a dev dependency; needs network |
+| `security-scan` | both scans above | |
 | `help` | lists targets | |
 
-Standard targets deliberately absent: `run` — there is no application entry point yet; it is added by the first implementation phase (a mechanism-neutral addition, Neo proposes, Tank wires).
+Standard targets deliberately absent: `run` — there is no application entry point yet; Tank wires `run` and `demo` in Sprint 1 Phase 4.
 
 ## 4. Dependencies
 
@@ -61,7 +65,8 @@ Standard targets deliberately absent: `run` — there is no application entry po
 |---|---|---|
 | Tests | `make test` | every handoff to Trin; sprint close |
 | Lint / format check | `make lint` | every handoff to Trin; sprint close |
-| Secret scan | `bobp make security-scan` — **not yet defined**, see section 9 | Switch's phase review |
+| Security scan (secrets + dependencies) | `make security-scan` | Switch's phase review; sprint close; release |
+| Secret-scan hook | `.githooks/pre-commit` (after `make install-hooks`) | every commit |
 
 ## 6. Change management
 
@@ -108,8 +113,9 @@ None — everything runs locally. Deployment (container image, k3s manifests bes
 ## 9. Known deviations
 
 - Runtime dependencies (Flask, Gunicorn) are third-party, unlike gsworks' stdlib-only gateway; this is the user's decision.
-- `security-scan` is referenced by the sprint process but not defined yet; Switch and Tank must add it (gitleaks + `uv`-based dependency audit) before the first coding phase's security review.
+- `pip-audit --no-deps` runs without hash-pinning (uv export uses `--no-hashes`); accepted because the audit input is the committed lockfile.
 - `run`, container build and deploy targets do not exist yet.
+- The pre-commit hook was proven once by staging a fake key (commit refused, exit 1).
 - Unverified: behaviour on a machine without network access (`make install` needs it), and Python 3.13 download by uv on a host with no 3.13 (tested on a host that has it).
 
 ## 10. Conformance check
@@ -125,7 +131,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `git diff main...HEAD -- pyproject.toml uv.lock` is explained by the sprint's tasks, and the two version strings in section 7 match.
 
 ---
-*Last verified: 2026-11-11 against commit 9d41668 plus uncommitted bootstrap, by Tank.*
+*Last verified: 2026-11-11 against Sprint 1 Phase 0, by Tank.*
 
 <!-- RUBRIC-START -->
 ## Check — SDLC
