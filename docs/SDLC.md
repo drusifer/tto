@@ -40,7 +40,9 @@ The Makefile is the contributor entry point; recipes call native tools. Agents r
 | `lint` | `ruff check` + `ruff format --check` on `src tests` | no file changes |
 | `format` | `ruff check --fix` + `ruff format` on `src tests` | |
 | `build` | `uv build` | sdist + wheel into `dist/` |
-| `clean` | removes `dist/ build/` and caches | keeps the environment |
+| `run` | `python -m tto serve $(ARGS)` | dev server; reads `TTO_*` env (see `docs/sprints/USER_STORIES_SPRINT1.md` §5); production uses `gunicorn "tto.app:create_app()"` |
+| `demo` | `python -m tto demo $(ARGS)` | sample gate + dev stand-in checker, loopback only; prints a sample tap link |
+| `clean` | removes `dist/ build/ .demo/` and caches | keeps the environment |
 | `distclean` | `clean` + removes `.venv/` | |
 | `install-hooks` | `git config core.hooksPath .githooks` | enables the gitleaks pre-commit hook; run once per clone |
 | `security-scan-secrets` | `gitleaks detect --source . --redact` | git-aware; needs `gitleaks` on `PATH` |
@@ -48,7 +50,7 @@ The Makefile is the contributor entry point; recipes call native tools. Agents r
 | `security-scan` | both scans above | |
 | `help` | lists targets | |
 
-Standard targets deliberately absent: `run` — there is no application entry point yet; Tank wires `run` and `demo` in Sprint 1 Phase 4.
+Standard targets deliberately absent: None.
 
 ## 4. Dependencies
 
@@ -112,9 +114,10 @@ None — everything runs locally. Deployment (container image, k3s manifests bes
 
 ## 9. Known deviations
 
+- **Access logs must not record query strings.** Tap URLs carry `uid` and `cmac`. The dev CLI silences werkzeug's access log; production gunicorn must keep its access log off (default) and nginx must log `$uri` rather than `$request_uri`/`$request` for `/g/` (Tank, at deploy).
 - Runtime dependencies (Flask, Gunicorn) are third-party, unlike gsworks' stdlib-only gateway; this is the user's decision.
 - `pip-audit --no-deps` runs without hash-pinning (uv export uses `--no-hashes`); accepted because the audit input is the committed lockfile.
-- `run`, container build and deploy targets do not exist yet.
+- Container build and deploy targets do not exist yet.
 - The pre-commit hook was proven once by staging a fake key (commit refused, exit 1).
 - Unverified: behaviour on a machine without network access (`make install` needs it), and Python 3.13 download by uv on a host with no 3.13 (tested on a host that has it).
 
@@ -136,7 +139,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 <!-- RUBRIC-START -->
 ## Check — SDLC
 
-- [x] **PASS** — `TRUE` (Does it describe what exists today?): Everything stated as present was run on 2026-11-11 (`distclean`, `install`, `test`, `install`, `lint`). Not-yet-built items (`run`, deploy, `docs/DECISIONS.md`) are labelled as such in sections 3, 5, 6, 8 and 9.
+- [x] **PASS** — `TRUE` (Does it describe what exists today?): Everything stated as present was run on 2026-11-11 (`distclean`, `install`, `test`, `install`, `lint`). Not-yet-built items (deploy, `docs/DECISIONS.md`) are labelled as such in sections 3, 5, 6, 8 and 9.
 - [x] **PASS** — `WHOLE` (Can a newcomer find every part of the lifecycle?): All ten sections are filled in; CI/deploy says "None" with a reason.
 - [x] **PASS** — `CLEAN` (Could someone go from a fresh checkout to passing tests using only this?): Section 2 lists prerequisites (`uv`, `make`, Python 3.13) and the two commands, in order.
 - [x] **PASS** — `CLASS` (Can a reader tell how *their* change must be handled?): Section 6 gives four classes, each with proposer, approver, gates and where it is recorded.

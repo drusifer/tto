@@ -1,4 +1,4 @@
-.PHONY: install test lint format build clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: install test lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -34,8 +34,16 @@ security-scan-python: ## Audit lockfile-pinned Python dependencies (pip-audit)
 
 security-scan: security-scan-secrets security-scan-python ## Run all security scans
 
+run: ## Dev server from TTO_* environment variables; ARGS="--port 8081"
+	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
+	$(UV) run --no-sync python -m tto serve $(ARGS)
+
+demo: ## Local demo: sample album + stand-in checker on 127.0.0.1 (NOT FOR PRODUCTION)
+	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
+	$(UV) run --no-sync python -m tto demo $(ARGS)
+
 clean: ## Remove build outputs and caches (keeps .venv)
-	rm -rf dist build .pytest_cache .ruff_cache
+	rm -rf dist build .pytest_cache .ruff_cache .demo
 	find . -name __pycache__ -not -path "./.venv/*" -prune -exec rm -rf {} +
 
 distclean: clean ## clean plus remove .venv
