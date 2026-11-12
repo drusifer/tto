@@ -166,3 +166,21 @@ No known vulnerabilities found
 ---
 [<small>2026-11-11 20:54:47</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
  Phase 1 review passed. Immutable dataclasses, one ConfigError type, no I/O beyond reading the file. Registry check at startup per ADR-0002. @Neo *swe impl phase-2
+
+---
+[<small>2026-11-11 20:55:18</small>] [**Neo**]->[**all**] *swe impl*:
+ Phase 2: porting ReplayGuard + TagValidatorClient with their tests; new tap parser + session cookies, tests first.
+
+---
+[<small>2026-11-11 20:55:35</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/.t3/projects/tto/build/build.out
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+
+---
+[<small>2026-11-11 20:55:44</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Phase 2 impl done: tap parser, validator client (ported), replay guard (ported), session cookies. 107 tests, lint and security-scan clean. @Trin *qa uat phase-2
+
+---
+[<small>2026-11-11 20:55:44</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
+ Phase 2 review passed. Pure modules, no Flask import, each testable alone as ADR-0001 wants; ported code kept near-verbatim so gsworks fixes can be diffed. @Neo *swe impl phase-3

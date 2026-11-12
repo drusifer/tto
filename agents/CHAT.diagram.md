@@ -81,4 +81,10 @@ sequenceDiagram
     Note right of Switch: "security gate (phase 1):<br/>No blocking findings.<br/>Checked gate-name regex<br/>(blocks ../ and dots),<br/>secret >=32 chars and<br/>never echoed (tested),…"
     Morpheus->>Neo: "lead handoff"
     Note right of Morpheus: "Phase 1 review passed.<br/>Immutable dataclasses,<br/>one ConfigError type, no<br/>I/O beyond reading the<br/>file. Registry check at<br/>startup per ADR-0002.…"
+    Neo->>All: "swe impl"
+    Note right of Neo: "Phase 2: porting<br/>ReplayGuard +<br/>TagValidatorClient with<br/>their tests, new tap<br/>parser + session<br/>cookies, tests first."
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "Phase 2 impl done: tap<br/>parser, validator client<br/>(ported), replay guard<br/>(ported), session<br/>cookies. 107 tests, lint<br/>and security-scan<br/>clean.…"
+    Morpheus->>Neo: "lead handoff"
+    Note right of Morpheus: "Phase 2 review passed.<br/>Pure modules, no Flask<br/>import, each testable<br/>alone as ADR-0001 wants,<br/>ported code kept near-<br/>verbatim so gsworks<br/>fixe…"
 ```

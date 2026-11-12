@@ -32,10 +32,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 2: Tap verification and sessions (STORY-TTO-1, 2, 3 core)
 *Phase goal: the pure building blocks for tap checking and cookies exist and are tested, without HTTP.*
-- [ ] **Task 2.1:** Tests first, then `tto.tap` (parse), `tto.validator` (`TagValidatorClient`, `Validator` protocol), `tto.replay` (port with tests from gsworks `contact_gateway`), `tto.session` (sign/verify, expiry, gate scope, tamper cases). (*Owner: Neo | Level: L3 — security-critical, ported code plus new crypto-adjacent logic, consequential trade-offs recorded in ADR-0001 | Trace: STORY-TTO-2 AC 1–6, STORY-TTO-3 AC 2–4, ADR-0001 | Verification: `bobp make test && bobp make lint`*)
-- [ ] **Task 2.2:** UAT of Phase 2 (unit-level evidence of each refusal case). (*Owner: Trin | Level: L2 | Trace: STORY-TTO-2, STORY-TTO-3 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 2.3:** Security review: signature check, constant-time compare, replay ordering. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 2): ...` in `agents/CHAT.md`*)
-- [ ] **Task 2.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0001 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 2.1:** Tests first, then `tto.tap` (parse), `tto.validator` (`TagValidatorClient`, `Validator` protocol), `tto.replay` (port with tests from gsworks `contact_gateway`), `tto.session` (sign/verify, expiry, gate scope, tamper cases). (*Owner: Neo | Level: L3 — security-critical, ported code plus new crypto-adjacent logic, consequential trade-offs recorded in ADR-0001 | Trace: STORY-TTO-2 AC 1–6, STORY-TTO-3 AC 2–4, ADR-0001 | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 2.2:** UAT of Phase 2 (unit-level evidence of each refusal case). (*Owner: Trin | Level: L2 | Trace: STORY-TTO-2, STORY-TTO-3 | Verification: UAT verdict in `agents/CHAT.md`*)
+- [x] **Task 2.3:** Security review: signature check, constant-time compare, replay ordering. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 2): ...` in `agents/CHAT.md`*)
+- [x] **Task 2.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0001 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 3: The HTTP app and content jail (STORY-TTO-1, 3, 5)
 *Phase goal: `/g/<gate>` taps, sessions and file serving work end to end under Flask's test client.*
