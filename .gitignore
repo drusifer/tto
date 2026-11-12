@@ -2,6 +2,7 @@
 # Bob Protocol / via — machine-local config and index, not portable
 .mcp.json
 .via/
+.claude/skills/
 .venv/
 dist/
 build/
