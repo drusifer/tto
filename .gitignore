@@ -2,3 +2,9 @@
 # Bob Protocol / via — machine-local config and index, not portable
 .mcp.json
 .via/
+.venv/
+dist/
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

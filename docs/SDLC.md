@@ -1,0 +1,140 @@
+# tto — SDLC
+
+How this project is built, tested, changed and released — the source of truth for change
+management across the whole project. **Owned by Tank**; to change anything here,
+ask `@Tank *devops sdlc <what and why>` — the mechanism and this document change together.
+
+## 1. Toolchain
+
+| | Python |
+|---|---|
+| Runtime version | 3.13 — pinned in `.python-version`; `requires-python = ">=3.13"` in `pyproject.toml` |
+| Manifest | `pyproject.toml` (build backend: hatchling, package in `src/tto/`) |
+| Lockfile | `uv.lock` (committed) |
+| Package manager | uv |
+| Local environment | `.venv/` (gitignored) |
+
+Runtime dependencies: Flask, Gunicorn (user decision: a web framework is allowed in tto, unlike the stdlib-only `contact_gateway`). Dev group: pytest, ruff.
+
+Other required tools: `uv` — installed per user (`~/.local/bin/uv`), not by `make install`; `make` — OS package; `bobp` — agent CLI, used only by agents.
+
+## 2. Setup
+
+From a clean checkout:
+
+```sh
+make install
+make test
+```
+
+Prerequisites not installed by `make install`: `uv`, `make`, Python 3.13 (uv fetches it if absent).
+
+## 3. Make targets
+
+The Makefile is the contributor entry point; recipes call native tools. Agents run these targets through `bobp make <target>`.
+
+| Target | Runs | Notes |
+|---|---|---|
+| `install` | `uv sync` | idempotent; only target that uses the network |
+| `test` | `uv run --no-sync pytest $(ARGS)` | `ARGS="-k name"` passes through |
+| `lint` | `ruff check` + `ruff format --check` on `src tests` | no file changes |
+| `format` | `ruff check --fix` + `ruff format` on `src tests` | |
+| `build` | `uv build` | sdist + wheel into `dist/` |
+| `clean` | removes `dist/ build/` and caches | keeps the environment |
+| `distclean` | `clean` + removes `.venv/` | |
+| `help` | lists targets | |
+
+Standard targets deliberately absent: `run` — there is no application entry point yet; it is added by the first implementation phase (a mechanism-neutral addition, Neo proposes, Tank wires).
+
+## 4. Dependencies
+
+- **Add:** `uv add <pkg>` (runtime) or `uv add --dev <pkg>` (dev group), then `make install`.
+- **Upgrade / remove:** `uv lock --upgrade-package <pkg>` / `uv remove <pkg>`, then `make install`.
+- **Dev-only tools:** `[dependency-groups].dev` in `pyproject.toml`.
+- **Commit afterwards:** `pyproject.toml` and `uv.lock` together.
+- **Who:** Neo adds and bumps dependencies. A new package manager, language or runtime version
+  is a mechanism change — Tank's.
+
+## 5. Quality gates
+
+| Gate | Target | Required before |
+|---|---|---|
+| Tests | `make test` | every handoff to Trin; sprint close |
+| Lint / format check | `make lint` | every handoff to Trin; sprint close |
+| Secret scan | `bobp make security-scan` — **not yet defined**, see section 9 | Switch's phase review |
+
+## 6. Change management
+
+This document is the project's source of truth for how a change gets from request to done.
+Where another document, skill or habit disagrees with it, this one wins — and the disagreement
+is reported to Tank so one of them gets fixed.
+
+### Change classes
+
+| Class | Examples | Proposed by | Approved by | Must pass | Recorded in |
+|---|---|---|---|---|---|
+| Routine | feature, fix, refactor, docs, adding a dependency via section 4 | a Cypher story | Morpheus review (Smith/Switch gates per sprint) | section 5 gates | `task.md`, commit |
+| Mechanism | toolchain, manifest layout, make targets, gates, CI, this document | anyone, via `@Tank *devops sdlc` | Tank + user | from-clean rebuild + section 5 | this file, `docs/DECISIONS.md` (not yet created; Oracle creates it with the first ADR) |
+| Release / deploy | version bump, publish, deploy | Cypher at sprint launch | user | section 5 gates + sprint close | git tag, `pyproject.toml` version |
+| Emergency | hotfix outside a sprint | user | user (may be after the fact) | `make test` at minimum | commit message, reviewed at next sprint close |
+
+### Flow
+
+1. **Request** — the user states a goal; Cypher writes stories; Mouse plans phases in `task.md` (1–3 tasks each).
+2. **Branch** — default branch is `main`; each sprint works on `sprint/<n>-<slug>` created before the first story is written.
+3. **Implement** — through `make` targets only; tests accompany behaviour changes.
+4. **Gate** — the section 5 gates pass locally before handoff.
+5. **Review** — Trin UAT, Switch security review, then Morpheus code review; Morpheus approval ends a phase.
+6. **Integrate** — agents commit on the sprint branch after each reviewed phase (message: `<phase>: <summary>` plus the attribution trailer). **Agents never push, merge to `main`, or tag.** The user merges and pushes.
+7. **Record** — `task.md` and `agents/mouse/sprint_log.md` for progress; `docs/DECISIONS.md` for decisions (Oracle); `docs/ARCH.md` for design.
+
+### Rules
+
+- Agents commit only on the sprint branch, only after a phase passes review; push, merge and tag are the user's.
+- Never commit: secrets, gate content, tag keys, `.venv/`, generated artifacts, `.mcp.json`, `.via/`.
+- **Rollback:** revert the phase commit on the sprint branch (`git revert <sha>`); before merge, drop the branch.
+- **Changing this document:** only Tank edits it; every edit updates the Last verified line.
+
+## 7. Versioning and release
+
+- **Version lives in:** `pyproject.toml` (`[project].version`) and `src/tto/__init__.py` (`__version__`), kept equal.
+- **Bumped:** at sprint launch by Cypher/Neo with user approval.
+- **Artifact:** `make build` produces a wheel and sdist in `dist/`. Container image and k3s deploy are not defined yet (section 9).
+
+## 8. CI / deploy
+
+None — everything runs locally. Deployment (container image, k3s manifests beside the existing `contact_gateway`) is future work and will be added through a Tank mechanism change. CI, when added, must call the same `make` targets as section 5.
+
+## 9. Known deviations
+
+- Runtime dependencies (Flask, Gunicorn) are third-party, unlike gsworks' stdlib-only gateway; this is the user's decision.
+- `security-scan` is referenced by the sprint process but not defined yet; Switch and Tank must add it (gitleaks + `uv`-based dependency audit) before the first coding phase's security review.
+- `run`, container build and deploy targets do not exist yet.
+- Unverified: behaviour on a machine without network access (`make install` needs it), and Python 3.13 download by uv on a host with no 3.13 (tested on a host that has it).
+
+## 10. Conformance check
+
+Run by Tank at sprint close (`*devops sdlc-check`):
+
+1. `make distclean && make install && make test && make lint` passes.
+2. Every third-party import is declared in `pyproject.toml`; nothing was installed by hand.
+3. Every target in section 3 exists and still does what the table says; new targets are listed.
+4. No doc or script tells people to bypass `make` or install outside `.venv/`.
+5. `.python-version`, `uv.lock` and the `.venv/` ignore rule are as section 1 states.
+6. This sprint's changes followed section 6: right class, right approval, recorded where it says; no agent pushed.
+7. `git diff main...HEAD -- pyproject.toml uv.lock` is explained by the sprint's tasks, and the two version strings in section 7 match.
+
+---
+*Last verified: 2026-11-11 against commit 9d41668 plus uncommitted bootstrap, by Tank.*
+
+<!-- RUBRIC-START -->
+## Check — SDLC
+
+- [x] **PASS** — `TRUE` (Does it describe what exists today?): Everything stated as present was run on 2026-11-11 (`distclean`, `install`, `test`, `install`, `lint`). Not-yet-built items (`run`, `security-scan`, deploy, `docs/DECISIONS.md`) are labelled as such in sections 3, 5, 6, 8 and 9.
+- [x] **PASS** — `WHOLE` (Can a newcomer find every part of the lifecycle?): All ten sections are filled in; CI/deploy says "None" with a reason.
+- [x] **PASS** — `CLEAN` (Could someone go from a fresh checkout to passing tests using only this?): Section 2 lists prerequisites (`uv`, `make`, Python 3.13) and the two commands, in order.
+- [x] **PASS** — `CLASS` (Can a reader tell how *their* change must be handled?): Section 6 gives four classes, each with proposer, approver, gates and where it is recorded.
+- [x] **PASS** — `CHECK` (Is the conformance check something that can be run?): Section 10 items 1–5 and 7 are commands or definite inspections; item 6 is a review of the sprint's commits against section 6.
+- [x] **PASS** — `GAPS` (Does it admit what is missing or unverified?): Section 9 lists the missing targets, the third-party dependency deviation, and the unverified offline and Python-download cases.
+- [ ] **FAIL** — Any required PASS condition is unmet or unsupported; cite the missing evidence and smallest correction.
+<!-- RUBRIC-END -->
