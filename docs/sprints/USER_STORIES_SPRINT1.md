@@ -129,7 +129,7 @@ A small Flask application, `tto`, serves gated content under `/g/<gate>/`. A tap
 
 | Component | Responsibility | Inputs | Outputs |
 |---|---|---|---|
-| `tto.config` | Load and validate `gates.toml` and environment settings; fail fast | file path, env | immutable `Config` (gates, tags, secrets) or startup error naming the problem |
+| `tto.config` | Load and validate `gates.yaml` and environment settings; fail fast | file path, env | immutable `Config` (gates, tags, secrets) or startup error naming the problem |
 | `tto.tap` | Parse and normalise `uid`/`ctr`/`cmac` | query string | `(uid, counter, cmac)` or `None` |
 | `tto.validator` | `TagValidatorClient` (HTTP) and `DevValidator` (opt-in stand-in) behind one `Validator` protocol | uid, ctr, cmac | `valid`/`invalid`/`unavailable` |
 | `tto.replay` | Strictly-increasing counter per uid with same-counter grace (ported unchanged) | uid, ctr | bool |
@@ -156,14 +156,16 @@ A small Flask application, `tto`, serves gated content under `/g/<gate>/`. A tap
 - **Routes:** `GET /g/<gate>`, `GET /g/<gate>/` and `/g/<gate>/<path>`, `GET /healthz`. All other methods → 405.
 - **Cookie:** `tto_<gate>` = `base64url(json{v:1,g,iat,exp}) + "." + base64url(hmac)`; `HttpOnly; Secure; SameSite=Lax; Path=/g/<gate>; Max-Age=<ttl>`. Holds no uid and no label.
 - **Responses:** refusal `401` HTML; unavailable `503` HTML; all gated responses carry `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
-- **`gates.toml`:**
-  ```toml
-  [gates.<name>]          # name: [a-z0-9-]{1,40}
-  root = "/abs/folder"    # must exist, be a directory
-  session_ttl = "30d"     # optional; s/m/h/d suffix; default 30d
-  [tags."04AABBCCDDEEFF"] # 14 upper-hex
-  gate = "<name>"         # must exist
-  label = "Grandma's copy" # optional, stored only
+- **`gates.yaml`** (format changed from TOML to YAML after the sprint closed, ADR-0002 amendment):
+  ```yaml
+  gates:
+    <name>:                  # name: [a-z0-9-]{1,40}
+      root: /abs/folder      # must exist, be a directory
+      session_ttl: 30d       # optional; s/m/h/d suffix; default 30d
+  tags:
+    "04AABBCCDDEEFF":        # 14 upper-hex, always quoted
+      gate: <name>           # must exist
+      label: "Grandma's copy"  # optional, stored only
   ```
 - **Environment:** `TTO_CONFIG` (path, required), `TTO_SESSION_SECRET` (≥32 chars, required), `TTO_TAG_VALIDATOR_URL` (required unless dev), `TTO_REPLAY_DB` (default `replay.db`), `TTO_GRACE_SECONDS` (600), `TTO_COOKIE_SECURE` (default `1`), `TTO_DEV_FAKE_VALIDATOR` (`1` enables the stand-in; anything else disables).
 
@@ -189,7 +191,7 @@ A small Flask application, `tto`, serves gated content under `/g/<gate>/`. A tap
 
 ## 7. Technical Stack & SDLC / Build Impact
 
-* **Languages & Runtime:** Python 3.13, Flask (already in `pyproject.toml`), stdlib `tomllib`, `sqlite3`, `hmac`, `urllib`.
+* **Languages & Runtime:** Python 3.13, Flask and PyYAML (both in `pyproject.toml`; PyYAML replaced stdlib `tomllib` after the sprint, ADR-0002), `sqlite3`, `hmac`, `urllib`.
 * **Core Libraries & Tools:** pytest, ruff; no new dependencies.
 * **Build-Environment Check (CRITICAL):**
   * New language, package manager, runtime version or external tool? **No.**
@@ -199,7 +201,7 @@ A small Flask application, `tto`, serves gated content under `/g/<gate>/`. A tap
 
 ### Decision Records (`docs/DECISIONS.md`)
 * `ADR-0001`: Gate-scoped signed session cookie after a verified tap, instead of per-request tap parameters.
-* `ADR-0002`: Registry and gate config in a hand-edited TOML file outside git; fail-fast validation.
+* `ADR-0002`: Registry and gate config in a hand-edited YAML file outside git; fail-fast validation.
 * `ADR-0003`: One uniform refusal response for every tap/cookie failure.
 
 ### Acknowledged Technical Debt & Trade-offs

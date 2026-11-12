@@ -58,7 +58,7 @@ def build_demo(workdir: Path) -> tuple[Flask, DemoLinks]:
         gates={DEMO_GATE: Gate(DEMO_GATE, _DEMO_ALBUM, 3600)},
         tags={DEMO_UID: Tag(DEMO_UID, DEMO_GATE, "Demo keepsake")},
     )
-    settings = Settings(workdir / "gates.toml", _DEMO_SECRET, None, True, str(db), 600, False)
+    settings = Settings(workdir / "gates.yaml", _DEMO_SECRET, None, True, str(db), 600, False)
     app = create_app(
         settings=settings,
         registry=registry,

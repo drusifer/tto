@@ -53,7 +53,7 @@ def world(tmp_path):
             UID_OTHER: Tag(UID_OTHER, "other", None),
         },
     )
-    settings = Settings(tmp_path / "gates.toml", SECRET, "http://v", False, str(tmp_path / "r.db"), 600, True)
+    settings = Settings(tmp_path / "gates.yaml", SECRET, "http://v", False, str(tmp_path / "r.db"), 600, True)
     validator = FakeValidator()
     replay = ReplayGuard(tmp_path / "r.db", grace_seconds=600)
     app = create_app(settings=settings, registry=registry, validator=validator, replay=replay)

@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "flask>=3.1",
     "gunicorn>=23.0",
+    "pyyaml>=6.0.3",
 ]
 
 [dependency-groups]
@@ -14,6 +15,7 @@ dev = [
     "pip-audit>=2.10.1",
     "pytest>=8.3",
     "ruff>=0.8",
+    "types-pyyaml>=6.0.12.20261111",
 ]
 
 [build-system]

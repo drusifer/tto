@@ -1,4 +1,4 @@
-"""Registry (gates.toml) and environment settings, validated once at startup.
+"""Registry (gates.yaml) and environment settings, validated once at startup.
 
 Every problem raises ConfigError with a message that names the offending key.
 Secret values are never included in messages.
@@ -7,10 +7,11 @@ Secret values are never included in messages.
 from __future__ import annotations
 
 import re
-import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+
+import yaml
 
 GATE_NAME = re.compile(r"[a-z0-9-]{1,40}")
 TAG_UID = re.compile(r"[0-9A-F]{14}")
@@ -66,14 +67,32 @@ def parse_ttl(text: object) -> int:
     return seconds
 
 
+class _StrictLoader(yaml.SafeLoader):
+    """SafeLoader that refuses duplicate keys (PyYAML otherwise keeps the last one silently)."""
+
+    def construct_mapping(self, node, deep=False):  # type: ignore[no-untyped-def]
+        seen: set[object] = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                if key in seen:
+                    raise yaml.constructor.ConstructorError(
+                        None, None, f"duplicate key {key!r}", key_node.start_mark
+                    )
+                seen.add(key)
+            except TypeError:
+                pass  # unhashable key; the base class reports it
+        return super().construct_mapping(node, deep)
+
+
 def _table(value: object, where: str) -> dict:
     if not isinstance(value, dict):
-        raise ConfigError(f"{where}: must be a table")
+        raise ConfigError(f"{where}: must be a mapping")
     return value
 
 
-def _gate(name: str, raw: object) -> Gate:
-    if not GATE_NAME.fullmatch(name):
+def _gate(name: object, raw: object) -> Gate:
+    if not isinstance(name, str) or not GATE_NAME.fullmatch(name):
         raise ConfigError(f"gate name {name!r}: use 1-40 characters from a-z, 0-9 and '-'")
     table = _table(raw, f"gates.{name}")
     root = table.get("root")
@@ -90,7 +109,11 @@ def _gate(name: str, raw: object) -> Gate:
     return Gate(name=name, root=root_path.resolve(), session_ttl=ttl)
 
 
-def _tag(uid: str, raw: object, gates: Mapping[str, Gate]) -> Tag:
+def _tag(uid: object, raw: object, gates: Mapping[str, Gate]) -> Tag:
+    if not isinstance(uid, str):
+        raise ConfigError(
+            f'tag uid {uid!r}: YAML read this as a number; put the uid in quotes ("04AABBCCDDEEFF":)'
+        )
     if not TAG_UID.fullmatch(uid):
         raise ConfigError(f"tag uid {uid!r}: must be 14 upper-case hex characters")
     table = _table(raw, f"tags.{uid}")
@@ -108,16 +131,25 @@ def _tag(uid: str, raw: object, gates: Mapping[str, Gate]) -> Tag:
 def load_registry(path: Path) -> Registry:
     path = Path(path)
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_StrictLoader)
     except FileNotFoundError:
         raise ConfigError(f"{path}: file not found") from None
-    except tomllib.TOMLDecodeError as exc:
-        raise ConfigError(f"{path}: invalid TOML ({exc})") from None
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{path}: invalid YAML ({exc})") from None
     except (OSError, UnicodeDecodeError) as exc:
         raise ConfigError(f"{path}: cannot be read ({exc.__class__.__name__})") from None
 
-    gates = {name: _gate(name, raw) for name, raw in _table(data.get("gates", {}), "gates").items()}
-    tags = {uid: _tag(uid, raw, gates) for uid, raw in _table(data.get("tags", {}), "tags").items()}
+    top = _table({} if data is None else data, "file")
+    gates_raw = top.get("gates")
+    tags_raw = top.get("tags")
+    gates = {
+        name: _gate(name, raw)
+        for name, raw in _table({} if gates_raw is None else gates_raw, "gates").items()
+    }
+    tags = {
+        uid: _tag(uid, raw, gates)
+        for uid, raw in _table({} if tags_raw is None else tags_raw, "tags").items()
+    }
     return Registry(gates=gates, tags=tags)
 
 
@@ -133,7 +165,7 @@ def _int(env: Mapping[str, str], key: str, default: int) -> int:
 def load_settings(env: Mapping[str, str]) -> Settings:
     config = env.get("TTO_CONFIG")
     if not config:
-        raise ConfigError("TTO_CONFIG: required, the path to gates.toml")
+        raise ConfigError("TTO_CONFIG: required, the path to gates.yaml")
     secret = env.get("TTO_SESSION_SECRET")
     if not secret:
         raise ConfigError("TTO_SESSION_SECRET: required")

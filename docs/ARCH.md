@@ -54,22 +54,23 @@ New service `tto` in the same k3s cluster, successor to `contact_gateway`. nginx
 
 ## 7. Config shape (sketch)
 
-```toml
-# gates.toml — mounted from a Secret/ConfigMap, never in git
-[gates.grandkids-2026]
-kind = "album"
-root = "/data/gates/grandkids-2026"
-session_ttl = "30d"
+```yaml
+# gates.yaml — mounted from a Secret/ConfigMap, never in git
+gates:
+  grandkids-2026:
+    root: /data/gates/grandkids-2026
+    session_ttl: 30d
 
-[tags."04AABBCCDDEEFF"]
-gate = "grandkids-2026"
-label = "Grandma's copy"
+tags:
+  "04AABBCCDDEEFF":
+    gate: grandkids-2026
+    label: "Grandma's copy"
 ```
 
 ## 8. Open items
 
 1. Migration: does `/contact/` become a `card` gate in tto, or stay in gsworks until tto is proven?
-2. Tag provisioning: tag-validator's key CSV is the source of truth for keys; who writes registry rows (hand-edited TOML first, CLI later)?
+2. Tag provisioning: tag-validator's key CSV is the source of truth for keys; who writes registry rows (hand-edited YAML first, CLI later)?
 3. Revocation: removing a registry row kills new taps but not live sessions until `exp`; add a per-gate `epoch` in the cookie if instant revoke is needed.
 4. Share link: optional owner-minted expiring link for showing others (deferred).
 5. tag-validator admin API is unauthenticated (known debt, ADR-0004); tto must keep it unreachable from the public path.

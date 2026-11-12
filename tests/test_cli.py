@@ -49,7 +49,7 @@ def test_serve_without_config_exits_2_with_a_message(capsys, monkeypatch):
 
 
 def test_serve_refuses_stand_in_without_explicit_opt_in(tmp_path, capsys, monkeypatch):
-    monkeypatch.setenv("TTO_CONFIG", str(tmp_path / "gates.toml"))
+    monkeypatch.setenv("TTO_CONFIG", str(tmp_path / "gates.yaml"))
     monkeypatch.setenv("TTO_SESSION_SECRET", "x" * 32)
     monkeypatch.delenv("TTO_TAG_VALIDATOR_URL", raising=False)
     monkeypatch.setenv("TTO_DEV_FAKE_VALIDATOR", "yes")
@@ -59,8 +59,8 @@ def test_serve_refuses_stand_in_without_explicit_opt_in(tmp_path, capsys, monkey
 
 def test_serve_never_uses_the_stand_in_by_default(tmp_path, monkeypatch):
     (tmp_path / "g").mkdir()
-    (tmp_path / "gates.toml").write_text(f'[gates.a]\nroot = "{tmp_path / "g"}"\n')
-    monkeypatch.setenv("TTO_CONFIG", str(tmp_path / "gates.toml"))
+    (tmp_path / "gates.yaml").write_text(f"gates:\n  a:\n    root: {tmp_path / 'g'}\n")
+    monkeypatch.setenv("TTO_CONFIG", str(tmp_path / "gates.yaml"))
     monkeypatch.setenv("TTO_SESSION_SECRET", "x" * 32)
     monkeypatch.setenv("TTO_TAG_VALIDATOR_URL", "http://127.0.0.1:9")
     monkeypatch.delenv("TTO_DEV_FAKE_VALIDATOR", raising=False)

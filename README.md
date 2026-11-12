@@ -24,4 +24,18 @@ make help
 
 ## Run for real
 
-Set `TTO_CONFIG` (path to a `gates.toml`), `TTO_SESSION_SECRET` (32+ characters) and `TTO_TAG_VALIDATOR_URL`, then `gunicorn "tto.app:create_app()"` behind TLS. Gate content and `gates.toml` stay out of git. See the architecture section for the file format.
+Set `TTO_CONFIG` (path to a `gates.yaml`), `TTO_SESSION_SECRET` (32+ characters) and `TTO_TAG_VALIDATOR_URL`, then `gunicorn "tto.app:create_app()"` behind TLS. Gate content and `gates.yaml` stay out of git.
+
+```yaml
+gates:
+  grandkids-2026:                  # name: a-z, 0-9, '-', up to 40 characters
+    root: /data/gates/grandkids-2026   # absolute path to an existing folder
+    session_ttl: 30d               # optional: s, m, h or d; default 30d
+
+tags:
+  "04AABBCCDDEEFF":                # always in quotes: unquoted digits become a number
+    gate: grandkids-2026
+    label: "Grandma's copy"        # optional
+```
+
+The file is read once at startup; edits need a restart. Mistakes (unknown gate, repeated tag, unquoted uid, missing folder) stop the service with a message naming the key.

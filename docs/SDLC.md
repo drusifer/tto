@@ -14,7 +14,7 @@ ask `@Tank *devops sdlc <what and why>` — the mechanism and this document chan
 | Package manager | uv |
 | Local environment | `.venv/` (gitignored) |
 
-Runtime dependencies: Flask, Gunicorn (user decision: a web framework is allowed in tto, unlike the stdlib-only `contact_gateway`). Dev group: pytest, ruff.
+Runtime dependencies: Flask, Gunicorn (user decision: a web framework is allowed in tto, unlike the stdlib-only `contact_gateway`), PyYAML (registry format, ADR-0002). Dev group: pytest, ruff, pip-audit, types-pyyaml.
 
 Other required tools: `gitleaks` — secret scanning — install from its releases (`~/.local/bin/gitleaks` here); `uv` — installed per user (`~/.local/bin/uv`), not by `make install`; `make` — OS package; `bobp` — agent CLI, used only by agents.
 
