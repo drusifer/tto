@@ -232,12 +232,13 @@ Theme lookup: `TTO_THEMES_DIR` (optional) first, then the packaged themes. `TTO_
 | Frame blocked from its own assets | sandbox cookie rules | see Risk below | content may lack images | per gate |
 
 ### Security & Privacy
-- **Trust boundaries:** CMAC only at tag-validator; cookie signed server-side; exchange is POST JSON-only with a size cap; the shell's strict CSP means a theme or content bug cannot inject script into it.
+- **Trust boundaries:** CMAC only at tag-validator; cookie signed server-side; exchange is POST JSON-only with a size cap; the shell's strict CSP means a theme or content bug cannot inject script into it. [Drew] +1 but also the tag-validator should not be externally exposed
 - **Escaping:** `title` and `fail_text` are HTML-escaped when the shell is rendered; the script sets text with `textContent`; gate and theme names are regex-checked before they reach a path or an attribute.
-- **Public vs protected:** shell, script, base CSS and themes are the same for all visitors and hold no gated data. The gate name appears in public URLs, and an unknown gate returns 404, so a visitor can learn which gate names exist (accepted: names are already in the tag URL).
+- **Public vs protected:** shell, script, base CSS and themes are the same for all visitors and hold no gated data. The gate name appears in public URLs, and an unknown gate returns 404, so a visitor can learn which gate names exist (accepted: names are already in the tag URL). [Drew] I actually want the gates to be browsable but wihout the validation will just render the default black and white style. An index page might be a fun way to generate curiousity about what's  behind the gate.
+
 - **Clickjacking:** `frame-ancestors 'none'` on the shell.
-- **Privacy:** theme loads are same-origin only; no third-party requests; uid is logged masked.
-- **Risk — sandbox and cookies (spike S1):** browsers may not send a `SameSite=Lax` cookie for requests made by a sandboxed frame that lacks `allow-same-origin`, so images inside gate content could fail. Phase 3 tests this in Chromium. If it fails, the fallback is `allow-same-origin` on the frame, which restores the same-origin exposure ADR-0001 accepted; that needs the owner's approval before it ships.
+- **Privacy:** theme loads are same-origin only; no third-party requests; uid is logged masked. 
+- **Risk — sandbox and cookies (spike S1):** browsers may not send a `SameSite=Lax` cookie for requests made by a sandboxed frame that lacks `allow-same-origin`, so images inside gate content could fail. Phase 3 tests this in Chromium. If it fails, the fallback is `allow-same-origin` on the frame, which restores the same-origin exposure ADR-0001 accepted; that needs the owner's approval before it ships. [Drew] why not just use 'allow-same-origin' one the frame?
 
 ## 7. Technical Stack & SDLC / Build Impact
 

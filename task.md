@@ -4,7 +4,8 @@
 *   **Tier**: Tier 1 (Major)
 *   **Branch**: `sprint/2-gate-pages`
 *   **Stories / architecture**: `docs/sprints/USER_STORIES_SPRINT2.md` (STORY-TTO-7..13, Sprint 2 Architecture)
-*   **Status**: Approved — Morpheus Step 3a (2026-11-11); awaiting owner go-ahead
+*   **Status**: Approved — Morpheus Step 3a (2026-11-11); owner go-ahead 2026-11-12
+*   **Owner decisions (2026-11-12)**: (1) Playwright and Chromium for e2e tests are approved. (2) Owner merges Sprint 1 to `main` first; Sprint 2 is rebased onto `main` before Phase 1. (3) Gate content needs its own JavaScript, so if spike S1 shows the strict sandbox breaks content assets, `allow-scripts allow-same-origin` is pre-approved (sole-author trust model; record in the ADR); try the strict mode first. (4) Full scope, Phases 0–7.
 
 ### Task complexity levels
 L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential trade-off · L4 systemic (none this sprint). Definitions: `agents/templates/_template_task.md`.
@@ -40,7 +41,7 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 ### Phase 3: Spike S1 — does a sandboxed frame get its cookie?
 *Phase goal: a recorded, browser-tested answer on how to frame gate content safely.*
 - [ ] **Task 3.1:** Timeboxed spike (disposable code under `spikes/`, not shipped): a page that frames a session-protected album containing an image, stylesheet and sub-page, with `sandbox="allow-scripts allow-popups"` and with `allow-same-origin`, tested in Chromium via Playwright; write `docs/findings/FINDING_S1_sandbox_cookies.md` from `agents/templates/_template_finding.md`. (*Owner: Neo | Level: L3 — cross-boundary, uncertain browser behavior | Trace: Architecture §6 Risk, design-gate requirement 1 | Verification: finding file exists with observed results for both modes*)
-- [ ] **Task 3.2:** Decide the frame mode from the finding and post the decision. If it requires `allow-same-origin`, stop and ask the owner before Phase 4. (*Owner: Morpheus | Level: L2 | Trace: ADR-0001 same-origin debt | Verification: decision in `agents/CHAT.md`; owner approval recorded if the weaker mode is chosen*)
+- [ ] **Task 3.2:** Decide the frame mode from the finding and post the decision. If it requires `allow-same-origin`, the owner has pre-approved it (gate content needs JavaScript; sole-author trust model) — record that in the ADR and proceed. (*Owner: Morpheus | Level: L2 | Trace: ADR-0001 same-origin debt | Verification: decision in `agents/CHAT.md`; owner approval recorded if the weaker mode is chosen*)
 
 ### Phase 4: Gated content route (STORY-TTO-11)
 *Phase goal: `/g/<gate>/content/` serves the gate's folder only to a valid session, with the chosen sandbox headers.*
