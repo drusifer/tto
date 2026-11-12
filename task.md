@@ -4,7 +4,7 @@
 *   **Tier**: Tier 1 (Major)
 *   **Branch**: `sprint/1-tap-to-open`
 *   **Stories / architecture**: `docs/sprints/USER_STORIES_SPRINT1.md` (STORY-TTO-1..6, Sprint 1 Architecture)
-*   **Status**: Approved — Morpheus Step 3a (2026-11-11)
+*   **Status**: Complete — ready for owner merge
 
 ### Task complexity levels
 L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential trade-off · L4 systemic (none this sprint). Definitions: `agents/templates/_template_task.md`.
@@ -56,8 +56,8 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ## Stage 3: Sprint Closeout
 
-- [ ] **Task C.1:** SDLC conformance check. (*Owner: Tank | Level: L1 | Trace: N/A — closeout | Verification: `bobp make distclean && bobp make install && bobp make test && bobp make lint && bobp make security-scan`*)
-- [ ] **Task C.2:** Document grooming, ADRs 0001–0003 into `docs/DECISIONS.md`, lessons, chat report. (*Owner: Oracle | Level: L2 | Trace: N/A — closeout | Verification: `bobp chat-report --moniker SPRINT_1 --summary "..."`*)
-- [ ] **Task C.3:** Usability test of the demo flow and refusal copy. (*Owner: Smith | Level: L1 | Trace: STORY-TTO-1, 2 | Verification: Smith verdict in `agents/CHAT.md`*)
-- [ ] **Task C.4:** Retrospective and backlog. (*Owner: Mouse | Level: L1 | Trace: N/A — closeout | Verification: retros posted in `agents/CHAT.md`*)
-- [ ] **Task C.5:** Launch decision. (*Owner: Cypher | Level: L1 | Trace: N/A — release decision | Verification: decision in `agents/CHAT.md`*)
+- [x] **Task C.1:** SDLC conformance check. (*Owner: Tank | Level: L1 | Trace: N/A — closeout | Verification: `bobp make distclean && bobp make install && bobp make test && bobp make lint && bobp make security-scan`*)
+- [x] **Task C.2:** Document grooming, ADRs 0001–0003 into `docs/DECISIONS.md`, lessons, chat report. (*Owner: Oracle | Level: L2 | Trace: N/A — closeout | Verification: `bobp chat-report --moniker SPRINT_1 --summary "..."`*)
+- [x] **Task C.3:** Usability test of the demo flow and refusal copy. (*Owner: Smith | Level: L1 | Trace: STORY-TTO-1, 2 | Verification: Smith verdict in `agents/CHAT.md`*)
+- [x] **Task C.4:** Retrospective and backlog. (*Owner: Mouse | Level: L1 | Trace: N/A — closeout | Verification: retros posted in `agents/CHAT.md`*)
+- [x] **Task C.5:** Launch decision. (*Owner: Cypher | Level: L1 | Trace: N/A — release decision | Verification: decision in `agents/CHAT.md`*)

@@ -134,7 +134,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `git diff main...HEAD -- pyproject.toml uv.lock` is explained by the sprint's tasks, and the two version strings in section 7 match.
 
 ---
-*Last verified: 2026-11-11 against Sprint 1 Phase 0, by Tank.*
+*Last verified: 2026-11-11 against Sprint 1 close (branch sprint/1-tap-to-open), by Tank.*
 
 <!-- RUBRIC-START -->
 ## Check — SDLC
