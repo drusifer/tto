@@ -184,3 +184,22 @@ No known vulnerabilities found
 ---
 [<small>2026-11-11 20:55:44</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
  Phase 2 review passed. Pure modules, no Flask import, each testable alone as ADR-0001 wants; ported code kept near-verbatim so gsworks fixes can be diffed. @Neo *swe impl phase-3
+
+---
+[<small>2026-11-11 20:56:09</small>] [**Neo**]->[**all**] *swe impl*:
+ Phase 3: tests first for tto.content (jail) and tto.app (routes, cookie, uniform refusal).
+
+---
+[<small>2026-11-11 20:57:25</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/.t3/projects/tto/build/build.out
+tests/test_validator.py ..........                                       [100%]
+
+============================= 166 passed in 1.58s ==============================
+
+---
+[<small>2026-11-11 20:57:42</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Phase 3 impl done: tto.content jail + tto.app (tap, cookie, 303, uniform refusal, 503). 166 tests, lint and security-scan clean. Found and fixed one Flask quirk: strict_slashes=False turned POST /g/x into 404, so two explicit rules now. @Trin *qa uat phase-3
+
+---
+[<small>2026-11-11 20:57:42</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
+ Phase 3 review passed. Thin routes over pure modules, create_app injectable for tests, uniform refusal per ADR-0003. Add the same-origin note to ADR-0001 debt list at close. @Neo *swe impl phase-4

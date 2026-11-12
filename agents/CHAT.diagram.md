@@ -87,4 +87,10 @@ sequenceDiagram
     Note right of Neo: "Phase 2 impl done: tap<br/>parser, validator client<br/>(ported), replay guard<br/>(ported), session<br/>cookies. 107 tests, lint<br/>and security-scan<br/>clean.…"
     Morpheus->>Neo: "lead handoff"
     Note right of Morpheus: "Phase 2 review passed.<br/>Pure modules, no Flask<br/>import, each testable<br/>alone as ADR-0001 wants,<br/>ported code kept near-<br/>verbatim so gsworks<br/>fixe…"
+    Neo->>All: "swe impl"
+    Note right of Neo: "Phase 3: tests first for<br/>tto.content (jail) and<br/>tto.app (routes, cookie,<br/>uniform refusal)."
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "Phase 3 impl done:<br/>tto.content jail +<br/>tto.app (tap, cookie,<br/>303, uniform refusal,<br/>503). 166 tests, lint<br/>and security-scan clean.<br/>Found and…"
+    Morpheus->>Neo: "lead handoff"
+    Note right of Morpheus: "Phase 3 review passed.<br/>Thin routes over pure<br/>modules, create_app<br/>injectable for tests,<br/>uniform refusal per<br/>ADR-0003. Add the same-<br/>origin no…"
 ```

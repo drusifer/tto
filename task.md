@@ -39,10 +39,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 3: The HTTP app and content jail (STORY-TTO-1, 3, 5)
 *Phase goal: `/g/<gate>` taps, sessions and file serving work end to end under Flask's test client.*
-- [ ] **Task 3.1:** Tests first, then `tto.content` (jail, index, headers) and `tto.app` (factory, routes, uniform refusal/503 pages, cookie + 303). (*Owner: Neo | Level: L3 — integrates every component, external interface, failure matrix | Trace: STORY-TTO-1, 3, 5; ADR-0003 | Verification: `bobp make test && bobp make lint`*)
-- [ ] **Task 3.2:** UAT of Phase 3 against STORY-TTO-1, 3, 5 end to end. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-1, 3, 5 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 3.3:** Security review: traversal (`..`, encoded, symlink), cookie flags, headers, redirect target, log masking. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 3): ...` in `agents/CHAT.md`*)
-- [ ] **Task 3.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0001, 0003 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 3.1:** Tests first, then `tto.content` (jail, index, headers) and `tto.app` (factory, routes, uniform refusal/503 pages, cookie + 303). (*Owner: Neo | Level: L3 — integrates every component, external interface, failure matrix | Trace: STORY-TTO-1, 3, 5; ADR-0003 | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 3.2:** UAT of Phase 3 against STORY-TTO-1, 3, 5 end to end. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-1, 3, 5 | Verification: UAT verdict in `agents/CHAT.md`*)
+- [x] **Task 3.3:** Security review: traversal (`..`, encoded, symlink), cookie flags, headers, redirect target, log masking. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 3): ...` in `agents/CHAT.md`*)
+- [x] **Task 3.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0001, 0003 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 4: Try it on a laptop (STORY-TTO-6)
 *Phase goal: one command runs a demo gate with the stand-in checker.*
