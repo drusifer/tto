@@ -6,10 +6,18 @@ from tto.devvalidator import sample_cmac
 UID = "04AABBCCDDEEFF"
 
 
+def exchange_link(client, link):
+    """Do what the gate page's script does: send the link's tap parameters to the exchange."""
+    path, _, query = link.partition("?")
+    params = dict(pair.split("=", 1) for pair in query.split("&"))
+    return client.post(f"{path}/api/exchange", json=params)
+
+
 def test_demo_app_serves_the_sample_album_end_to_end(tmp_path):
     app, links = cli.build_demo(tmp_path / ".demo")
     c = app.test_client()
-    r = c.get(links.valid, follow_redirects=True)
+    assert exchange_link(c, links.valid).status_code == 200
+    r = c.get("/g/demo/")
     assert r.status_code == 200 and b"Demo album" in r.data
     assert c.get("/g/demo/trip/").status_code == 200  # no second tap needed
     assert c.get("/g/demo/sunrise.svg").status_code == 200
@@ -17,28 +25,29 @@ def test_demo_app_serves_the_sample_album_end_to_end(tmp_path):
 
 def test_demo_altered_link_is_refused(tmp_path):
     app, links = cli.build_demo(tmp_path / ".demo")
-    r = app.test_client().get(links.altered)
-    assert r.status_code == 401 and b"Tap your keepsake" in r.data
+    r = exchange_link(app.test_client(), links.altered)
+    assert r.status_code == 401 and r.json == {"ok": False}
 
 
 def test_demo_replay_state_starts_fresh_each_time(tmp_path):
     work = tmp_path / ".demo"
     app, links = cli.build_demo(work)
-    assert app.test_client().get(links.valid).status_code == 303
+    assert exchange_link(app.test_client(), links.valid).status_code == 200
+    assert exchange_link(app.test_client(), links.valid).status_code == 401  # single use
     app2, links2 = cli.build_demo(work)
-    assert app2.test_client().get(links2.valid).status_code == 303
+    assert exchange_link(app2.test_client(), links2.valid).status_code == 200
 
 
 def test_demo_cookie_is_not_secure_so_plain_http_localhost_works(tmp_path):
     app, links = cli.build_demo(tmp_path / ".demo")
-    assert "Secure" not in app.test_client().get(links.valid).headers["Set-Cookie"]
+    assert "Secure" not in exchange_link(app.test_client(), links.valid).headers["Set-Cookie"]
 
 
 def test_link_for_other_counters(tmp_path):
     app, _ = cli.build_demo(tmp_path / ".demo")
     url = cli.sample_link("demo", UID, 9)
     assert f"cmac={sample_cmac(UID, 9)}" in url and "ctr=9" in url
-    assert app.test_client().get(url).status_code == 303
+    assert exchange_link(app.test_client(), url).status_code == 200
 
 
 def test_serve_without_config_exits_2_with_a_message(capsys, monkeypatch):

@@ -85,3 +85,15 @@ tests/test_validator.py ..........                                       [100%]
 ---
 [<small>2026-11-16 14:15:47</small>] [**Morpheus**]->[**Neo**] *review*:
  code review (phase 1): APPROVED. Registry.tags uid->Tag kept as derived map so app.py is untouched; Gate gains defaulted fields. Minor: Settings.grace_seconds removal is Phase 2. @Neo *swe phase 2 next
+
+---
+[<small>2026-11-16 14:19:44</small>] [**Trin**]->[**Switch**] *uat*:
+ Phase 2 UAT (Trin-style, self-run, not independent): STORY-TTO-8 AC1-6 covered by 48 app tests + real HTTP race: 4 parallel POSTs of one counter -> 1x200, 3x401; replay after -> 401. 251 tests, lint clean. @Switch *sec review phase 2
+
+---
+[<small>2026-11-16 14:19:44</small>] [**Switch**]->[**Morpheus**] *review*:
+ security gate (phase 2): PASS. Non-JSON/oversize/malformed all identical 401, validator not called; 503 records nothing; forged cmac cannot burn a counter (replay recorded only after valid CMAC); logs mask uid, no cmac/cookie; TTO_GRACE_SECONDS now an error not ignored. Note: GET on api paths falls into old content route until Phase 4 (still session-gated). @Morpheus *review phase 2
+
+---
+[<small>2026-11-16 14:19:44</small>] [**Morpheus**]->[**Neo**] *review*:
+ code review (phase 2): APPROVED. normalise() shared by query and JSON paths; exchange order registry->validator->replay->cookie matches ADR-0005. Phase 3 spike next. @Neo *spike S1

@@ -8,6 +8,9 @@ Owner: Cypher. Ordered roughly by when it is likely to matter. Items name where 
 - **Real-tag end-to-end test** (retro a): a real NTAG 424 tag against the in-cluster tag-validator.
 - **Migrate `/contact/` as a gate** (retro c).
 
+- **Keep the tag-validator off the public path** (owner, Sprint 2 design review): only tto may reach it; NetworkPolicy plus no ingress route. Part of Deployment.
+- **Gates index page** (owner, Sprint 2 design review): gates are browsable; without a valid tap each renders the grayscale start state, and an index page could list them to spark curiosity. Needs a per-gate "listed" flag so private gates stay unlisted.
+
 ## Later
 - **Per-tag personalization** (retro d): show the tag's label on the page.
 - **Instant revocation** (retro e): a per-gate epoch claim in the cookie, or server-side sessions.

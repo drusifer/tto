@@ -50,4 +50,10 @@ sequenceDiagram
     Note right of Switch: "security gate (phase 1):<br/>PASS. Theme name is<br/>[a-z0-9-]{1,40} so no<br/>traversal, unknown keys<br/>rejected, limits on<br/>title/fail_text/label,<br/>messa…"
     Morpheus->>Neo: "review"
     Note right of Morpheus: "code review (phase 1):<br/>APPROVED. Registry.tags<br/>uid->Tag kept as derived<br/>map so app.py is<br/>untouched, Gate gains<br/>defaulted fields. Minor:<br/>Set…"
+    Trin->>Switch: "uat"
+    Note right of Trin: "Phase 2 UAT (Trin-style,<br/>self-run, not<br/>independent): STORY-<br/>TTO-8 AC1-6 covered by<br/>48 app tests + real HTTP<br/>race: 4 parallel POSTs<br/>of one co…"
+    Switch->>Morpheus: "review"
+    Note right of Switch: "security gate (phase 2):<br/>PASS. Non-<br/>JSON/oversize/malformed<br/>all identical 401,<br/>validator not called,<br/>503 records nothing,<br/>forged cmac cannot…"
+    Morpheus->>Neo: "review"
+    Note right of Morpheus: "code review (phase 2):<br/>APPROVED. normalise()<br/>shared by query and JSON<br/>paths, exchange order re<br/>gistry->validator-<br/>>replay->cookie matches<br/>ADR…"
 ```

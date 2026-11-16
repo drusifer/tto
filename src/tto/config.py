@@ -68,7 +68,6 @@ class Settings:
     validator_url: str | None
     dev_fake_validator: bool
     replay_db: str
-    grace_seconds: int
     cookie_secure: bool
     themes_dir: Path | None = None
 
@@ -223,15 +222,6 @@ def load_registry(path: Path, themes_dir: Path | None = None) -> Registry:
     return Registry(gates=gates, tags=tags)
 
 
-def _int(env: Mapping[str, str], key: str, default: int) -> int:
-    if key not in env:
-        return default
-    text = env[key]
-    if not text.isascii() or not text.isdigit():
-        raise ConfigError(f"{key}: must be a whole number of 0 or more")
-    return int(text)
-
-
 def load_settings(env: Mapping[str, str]) -> Settings:
     config = env.get("TTO_CONFIG")
     if not config:
@@ -254,6 +244,11 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     if url and not url.startswith(("http://", "https://")):
         raise ConfigError("TTO_TAG_VALIDATOR_URL: must start with http:// or https://")
 
+    if "TTO_GRACE_SECONDS" in env:
+        raise ConfigError(
+            "TTO_GRACE_SECONDS: removed; a tap counter is single use, so there is no grace window"
+        )
+
     themes = env.get("TTO_THEMES_DIR") or None
     if themes is not None and not Path(themes).is_dir():
         raise ConfigError("TTO_THEMES_DIR: not a directory")
@@ -265,6 +260,5 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         validator_url=url,
         dev_fake_validator=dev,
         replay_db=env.get("TTO_REPLAY_DB", "replay.db"),
-        grace_seconds=_int(env, "TTO_GRACE_SECONDS", 600),
         cookie_secure=env.get("TTO_COOKIE_SECURE", "1") != "0",
     )

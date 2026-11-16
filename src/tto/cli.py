@@ -58,12 +58,12 @@ def build_demo(workdir: Path) -> tuple[Flask, DemoLinks]:
         gates={DEMO_GATE: Gate(DEMO_GATE, _DEMO_ALBUM, 3600)},
         tags={DEMO_UID: Tag(DEMO_UID, DEMO_GATE, "Demo keepsake")},
     )
-    settings = Settings(workdir / "gates.yaml", _DEMO_SECRET, None, True, str(db), 600, False)
+    settings = Settings(workdir / "gates.yaml", _DEMO_SECRET, None, True, str(db), False)
     app = create_app(
         settings=settings,
         registry=registry,
         validator=DevValidator(),
-        replay=ReplayGuard(db, grace_seconds=600),
+        replay=ReplayGuard(db),
     )
     valid = sample_link(DEMO_GATE, DEMO_UID, 1)
     return app, DemoLinks(valid=valid, altered=valid[:-1] + ("0" if valid[-1] != "0" else "1"))

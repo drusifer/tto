@@ -1,4 +1,4 @@
-"""Flask app: tap a tag at /g/<gate>?uid&ctr&cmac, then browse /g/<gate>/ on a signed session.
+"""Flask app: a tap is traded once at POST /g/<gate>/api/exchange for a signed session cookie.
 
 Flow and failure behaviour: docs/sprints/USER_STORIES_SPRINT1.md (Sprint 1 Architecture) and
 ADR-0001/0003. Every tap or session failure shows the same refusal page, so a visitor cannot
@@ -7,6 +7,7 @@ learn which check failed; the reason goes only to the log, with the uid masked.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from typing import Protocol
@@ -17,12 +18,10 @@ from . import session
 from .config import Gate, Registry, Settings, load_registry, load_settings
 from .content import resolve
 from .replay import ReplayGuard
-from .tap import mask_uid, parse_tap
+from .tap import mask_uid, normalise
 from .validator import TagValidatorClient, Validator
 
 log = logging.getLogger("tto")
-
-_TAP_KEYS = ("uid", "ctr", "cmac")
 
 _PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -65,42 +64,72 @@ def _has_session(gate: Gate) -> bool:
     return session.verify(current_app.config["TTO_SECRET"], gate.name, value)
 
 
-def _tap(gate: Gate) -> Response:
+_MAX_EXCHANGE_BYTES = 1024
+_OK = {"ok": True}
+_REFUSED = {"ok": False}
+_RETRY = {"ok": False, "retry": True}
+
+
+def _json(body: dict, status: int) -> Response:
+    response = jsonify(body)
+    response.status_code = status
+    return response
+
+
+def _read_exchange_body() -> object | None:
+    """The parsed JSON body, or None if it is not JSON, too large, or not text we can parse."""
+    if request.mimetype != "application/json":
+        return None
+    length = request.content_length
+    if length is not None and length > _MAX_EXCHANGE_BYTES:
+        return None
+    raw = request.stream.read(_MAX_EXCHANGE_BYTES + 1)
+    if len(raw) > _MAX_EXCHANGE_BYTES:
+        return None
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None
+
+
+def _exchange(gate: Gate) -> Response:
+    """Trade one tap (uid, ctr, cmac) for the gate's session cookie. Every refusal is the same 401."""
     registry: Registry = current_app.config["TTO_REGISTRY"]
-    parsed = parse_tap(request.query_string.decode("ascii", "replace"))
+    body = _read_exchange_body()
+    parsed = normalise(body.get("uid"), body.get("ctr"), body.get("cmac")) if isinstance(body, dict) else None
     if parsed is None:
-        log.info("refused tap for gate=%s: malformed", gate.name)
-        return _refusal()
+        log.info("refused exchange for gate=%s: malformed", gate.name)
+        return _json(_REFUSED, 401)
     uid, counter, cmac = parsed
     who = mask_uid(uid)
 
     tag = registry.tags.get(uid)
     if tag is None or tag.gate != gate.name:
-        log.info("refused tap uid=%s gate=%s: tag not registered to this gate", who, gate.name)
-        return _refusal()
+        log.info("refused exchange uid=%s gate=%s: tag not registered to this gate", who, gate.name)
+        return _json(_REFUSED, 401)
 
     try:
         verdict = current_app.config["TTO_VALIDATOR"].validate(uid, counter, cmac)
     except Exception:
         log.exception("validator error")
-        return _unavailable()
+        return _json(_RETRY, 503)
     if verdict == "unavailable":
-        return _unavailable()
+        return _json(_RETRY, 503)
     if verdict != "valid":
-        log.info("refused tap uid=%s gate=%s ctr=%d: invalid", who, gate.name, counter)
-        return _refusal()
+        log.info("refused exchange uid=%s gate=%s ctr=%d: invalid", who, gate.name, counter)
+        return _json(_REFUSED, 401)
 
     try:
         fresh = current_app.config["TTO_REPLAY"].accept(uid, counter)
     except Exception:
         log.exception("replay store error")
-        return _unavailable()
+        return _json(_RETRY, 503)
     if not fresh:
-        log.info("refused tap uid=%s gate=%s ctr=%d: replayed", who, gate.name, counter)
-        return _refusal()
+        log.info("refused exchange uid=%s gate=%s ctr=%d: replayed", who, gate.name, counter)
+        return _json(_REFUSED, 401)
 
     log.info("opened gate=%s uid=%s ctr=%d", gate.name, who, counter)
-    response = redirect(f"/g/{gate.name}/", code=303)
+    response = _json(_OK, 200)
     response.set_cookie(
         session.cookie_name(gate.name),
         session.issue(current_app.config["TTO_SECRET"], gate.name, gate.session_ttl),
@@ -147,7 +176,7 @@ def create_app(
             assert settings.validator_url is not None  # guaranteed by load_settings
             validator = TagValidatorClient(settings.validator_url)
     if replay is None:
-        replay = ReplayGuard(settings.replay_db, grace_seconds=settings.grace_seconds)
+        replay = ReplayGuard(settings.replay_db)
 
     app = Flask(__name__)
     app.config.update(
@@ -169,13 +198,25 @@ def create_app(
         gate = _gate_or_none(gate_name)
         if gate is None:
             return _refusal()
-        if any(key in request.args for key in _TAP_KEYS):
-            return _tap(gate)
         if not _has_session(gate):
             return _refusal()
         if not request.path.endswith("/"):
             return redirect(f"/g/{gate.name}/", code=303)
         return _serve(gate, "")
+
+    @app.post("/g/<gate_name>/api/exchange")
+    def api_exchange(gate_name: str):
+        gate = _gate_or_none(gate_name)
+        if gate is None:
+            return _not_found()
+        return _exchange(gate)
+
+    @app.get("/g/<gate_name>/api/session")
+    def api_session(gate_name: str):
+        gate = _gate_or_none(gate_name)
+        if gate is None:
+            return _not_found()
+        return jsonify(active=_has_session(gate))
 
     @app.get("/g/<gate_name>/<path:rel>")
     def gate_file(gate_name: str, rel: str):

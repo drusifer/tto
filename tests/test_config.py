@@ -343,13 +343,12 @@ def test_settings_defaults(tmp_path):
     assert s.validator_url == "http://validator:8080"
     assert s.dev_fake_validator is False
     assert s.replay_db == "replay.db"
-    assert s.grace_seconds == 600
     assert s.cookie_secure is True
 
 
 def test_settings_overrides(tmp_path):
-    s = load_settings(env(tmp_path, TTO_REPLAY_DB="/d/r.db", TTO_GRACE_SECONDS="5", TTO_COOKIE_SECURE="0"))
-    assert (s.replay_db, s.grace_seconds, s.cookie_secure) == ("/d/r.db", 5, False)
+    s = load_settings(env(tmp_path, TTO_REPLAY_DB="/d/r.db", TTO_COOKIE_SECURE="0"))
+    assert (s.replay_db, s.cookie_secure) == ("/d/r.db", False)
 
 
 @pytest.mark.parametrize("missing", ["TTO_CONFIG", "TTO_SESSION_SECRET"])
@@ -408,7 +407,7 @@ def test_themes_dir_must_exist(tmp_path):
         load_settings(env(tmp_path, TTO_THEMES_DIR=str(tmp_path / "nope")))
 
 
-@pytest.mark.parametrize("val", ["abc", "-1", ""])
-def test_grace_must_be_non_negative_int(tmp_path, val):
-    with pytest.raises(ConfigError, match="TTO_GRACE_SECONDS"):
+@pytest.mark.parametrize("val", ["0", "600", "abc", ""])
+def test_removed_grace_setting_is_refused_not_silently_ignored(tmp_path, val):
+    with pytest.raises(ConfigError, match="TTO_GRACE_SECONDS.*single use"):
         load_settings(env(tmp_path, TTO_GRACE_SECONDS=val))

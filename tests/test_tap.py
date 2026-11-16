@@ -1,6 +1,6 @@
 import pytest
 
-from tto.tap import mask_uid, parse_tap
+from tto.tap import mask_uid, normalise, parse_tap
 
 UID, CMAC = "04AABBCCDDEEFF", "0011223344556677"
 
@@ -47,3 +47,21 @@ def test_first_value_wins_on_duplicates():
 
 def test_mask_uid_hides_middle_bytes():
     assert mask_uid(UID) == "04:AA:••:••:••:EE:FF"
+
+
+def test_normalise_matches_parse_tap_for_text_values():
+    assert normalise("04:aa:bb:cc:dd:ee:ff", "0a", CMAC.lower()) == (UID, 10, CMAC)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        (UID, 1, CMAC),
+        (None, "1", CMAC),
+        (UID, "1", None),
+        ([UID], "1", CMAC),
+        (UID, "1", b"0011223344556677"),
+    ],
+)
+def test_normalise_refuses_values_that_are_not_text(args):
+    assert normalise(*args) is None

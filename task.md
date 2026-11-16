@@ -33,10 +33,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 2: Strict single use and the exchange API (STORY-TTO-8)
 *Phase goal: a tap is traded once for the signed cookie by `POST api/exchange`; `GET api/session` reports whether the cookie is valid; the Sprint 1 GET tap and the grace window are gone.*
-- [ ] **Task 2.1:** Tests first, then: `ReplayGuard` strictly greater counter with no grace (keep the atomic update and `first_seen`), remove `TTO_GRACE_SECONDS`; `POST /g/<gate>/api/exchange` (JSON only, 1 KB cap, uniform `401`, `503` records nothing, cookie unchanged); `GET /g/<gate>/api/session`; remove the 303 tap flow; add a concurrency test for the same counter. (*Owner: Neo | Level: L3 — security-critical change to an existing contract, concurrency, amends ADR-0001/0006 | Trace: STORY-TTO-8 AC 1–6; ADR-0005 | Verification: `bobp make test && bobp make lint`*)
-- [ ] **Task 2.2:** UAT of Phase 2, including a real two-request race. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-8 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 2.3:** Security review: content-type rejection, uniform refusals, ordering, logs. (*Owner: Switch | Level: L2 | Trace: design-gate requirement 2 | Verification: `security gate (phase 2): ...` in `agents/CHAT.md`*)
-- [ ] **Task 2.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0005 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 2.1:** Tests first, then: `ReplayGuard` strictly greater counter with no grace (keep the atomic update and `first_seen`), remove `TTO_GRACE_SECONDS`; `POST /g/<gate>/api/exchange` (JSON only, 1 KB cap, uniform `401`, `503` records nothing, cookie unchanged); `GET /g/<gate>/api/session`; remove the 303 tap flow; add a concurrency test for the same counter. (*Owner: Neo | Level: L3 — security-critical change to an existing contract, concurrency, amends ADR-0001/0006 | Trace: STORY-TTO-8 AC 1–6; ADR-0005 | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 2.2:** UAT of Phase 2, including a real two-request race. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-8 | Verification: UAT verdict in `agents/CHAT.md`*)
+- [x] **Task 2.3:** Security review: content-type rejection, uniform refusals, ordering, logs. (*Owner: Switch | Level: L2 | Trace: design-gate requirement 2 | Verification: `security gate (phase 2): ...` in `agents/CHAT.md`*)
+- [x] **Task 2.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0005 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 3: Spike S1 — does a sandboxed frame get its cookie?
 *Phase goal: a recorded, browser-tested answer on how to frame gate content safely.*
