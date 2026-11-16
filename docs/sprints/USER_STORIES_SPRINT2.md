@@ -239,6 +239,7 @@ Theme lookup: `TTO_THEMES_DIR` (optional) first, then the packaged themes. `TTO_
 - **Clickjacking:** `frame-ancestors 'none'` on the shell.
 - **Privacy:** theme loads are same-origin only; no third-party requests; uid is logged masked. 
 - **Risk — sandbox and cookies (spike S1):** browsers may not send a `SameSite=Lax` cookie for requests made by a sandboxed frame that lacks `allow-same-origin`, so images inside gate content could fail. Phase 3 tests this in Chromium. If it fails, the fallback is `allow-same-origin` on the frame, which restores the same-origin exposure ADR-0001 accepted; that needs the owner's approval before it ships. [Drew] why not just use 'allow-same-origin' one the frame?
+  **Result (spike S1, `docs/findings/FINDING_S1_sandbox_cookies.md`):** confirmed in Chromium — the strict sandbox loses the cookie on every request after the frame's own document, so images, CSS and sub-pages all return 401. **Decision (Morpheus, owner pre-approved 2026-11-12):** the frame uses `sandbox="allow-scripts allow-same-origin allow-popups"`, and content responses carry `Content-Security-Policy: frame-ancestors 'self'` (replacing the `sandbox` response header listed above).
 
 ## 7. Technical Stack & SDLC / Build Impact
 

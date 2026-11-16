@@ -56,4 +56,8 @@ sequenceDiagram
     Note right of Switch: "security gate (phase 2):<br/>PASS. Non-<br/>JSON/oversize/malformed<br/>all identical 401,<br/>validator not called,<br/>503 records nothing,<br/>forged cmac cannot…"
     Morpheus->>Neo: "review"
     Note right of Morpheus: "code review (phase 2):<br/>APPROVED. normalise()<br/>shared by query and JSON<br/>paths, exchange order re<br/>gistry->validator-<br/>>replay->cookie matches<br/>ADR…"
+    Neo->>Morpheus: "spike"
+    Note right of Neo: "S1 spike result: strict<br/>sandbox FAILS in<br/>Chromium<br/>(css/img/subpage 401, no<br/>cookie after the frame<br/>document), allow-same-<br/>origin works. Findi…"
+    Morpheus->>Neo: "decision"
+    Note right of Morpheus: "Decision S1: frame<br/>sandbox = allow-scripts<br/>allow-same-origin allow-<br/>popups (owner pre-<br/>approved 2026-11-12,<br/>content needs JS),<br/>content gets C…"
 ```

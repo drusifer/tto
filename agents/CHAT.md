@@ -97,3 +97,11 @@ tests/test_validator.py ..........                                       [100%]
 ---
 [<small>2026-11-16 14:19:44</small>] [**Morpheus**]->[**Neo**] *review*:
  code review (phase 2): APPROVED. normalise() shared by query and JSON paths; exchange order registry->validator->replay->cookie matches ADR-0005. Phase 3 spike next. @Neo *spike S1
+
+---
+[<small>2026-11-16 14:20:42</small>] [**Neo**]->[**Morpheus**] *spike*:
+ S1 spike result: strict sandbox FAILS in Chromium (css/img/subpage 401, no cookie after the frame document); allow-same-origin works. Finding in docs/findings/FINDING_S1_sandbox_cookies.md. @Morpheus *lead decide frame mode
+
+---
+[<small>2026-11-16 14:20:42</small>] [**Morpheus**]->[**Neo**] *decision*:
+ Decision S1: frame sandbox = allow-scripts allow-same-origin allow-popups (owner pre-approved 2026-11-12, content needs JS); content gets CSP frame-ancestors 'self'. ADR-0004 to record the trust model at close. Proceed Phase 4. @Neo *swe phase 4
