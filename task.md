@@ -22,7 +22,7 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 0: Build Environment — browser tests
 *Phase goal: a real browser can be driven from the test suite, behind `make` targets, without slowing `make test`.*
-- [ ] **Task 0.2:** Add Playwright as a dev dependency through uv, a `make install-browser` target (downloads Chromium), a `make test-e2e` target, and keep `make test` browser-free; update `docs/SDLC.md` sections 1, 3, 5 and 9 (JavaScript is shipped source with no linter or unit runner; covered by e2e). (*Owner: Tank | Level: L2 — connected files in one area, established pattern | Trace: Sprint 2 Architecture §7 build-env flag | Verification: `bobp make install-browser && bobp make test-e2e` runs a smoke test that opens a page in Chromium, then `bobp make test && bobp make security-scan`*)
+- [x] **Task 0.2:** Add Playwright as a dev dependency through uv, a `make install-browser` target (downloads Chromium), a `make test-e2e` target, and keep `make test` browser-free; update `docs/SDLC.md` sections 1, 3, 5 and 9 (JavaScript is shipped source with no linter or unit runner; covered by e2e). (*Owner: Tank | Level: L2 — connected files in one area, established pattern | Trace: Sprint 2 Architecture §7 build-env flag | Verification: `bobp make install-browser && bobp make test-e2e` runs a smoke test that opens a page in Chromium, then `bobp make test && bobp make security-scan`*)
 
 ### Phase 1: Nested config (STORY-TTO-7)
 *Phase goal: `gates.yaml` has tags, title, fail text and theme inside each gate and rejects the mistakes listed in the story.*

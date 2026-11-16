@@ -14,7 +14,9 @@ ask `@Tank *devops sdlc <what and why>` — the mechanism and this document chan
 | Package manager | uv |
 | Local environment | `.venv/` (gitignored) |
 
-Runtime dependencies: Flask, Gunicorn (user decision: a web framework is allowed in tto, unlike the stdlib-only `contact_gateway`), PyYAML (registry format, ADR-0002). Dev group: pytest, ruff, pip-audit, types-pyyaml.
+Runtime dependencies: Flask, Gunicorn (user decision: a web framework is allowed in tto, unlike the stdlib-only `contact_gateway`), PyYAML (registry format, ADR-0002). Dev group: pytest, ruff, pip-audit, types-pyyaml, playwright (real-browser tests).
+
+The gate page ships JavaScript (`src/tto/shell/`, Sprint 2). It has no linter or unit runner; it is covered by the real-browser tests in `e2e/`, which drive Chromium through Playwright. Chromium is a one-time download per machine (`make install-browser`, into `~/.cache/ms-playwright`), not a Python dependency, and `make install` does not fetch it.
 
 Other required tools: `gitleaks` — secret scanning — install from its releases (`~/.local/bin/gitleaks` here); `uv` — installed per user (`~/.local/bin/uv`), not by `make install`; `make` — OS package; `bobp` — agent CLI, used only by agents.
 
@@ -36,9 +38,11 @@ The Makefile is the contributor entry point; recipes call native tools. Agents r
 | Target | Runs | Notes |
 |---|---|---|
 | `install` | `uv sync` | idempotent; only target that uses the network |
-| `test` | `uv run --no-sync pytest $(ARGS)` | `ARGS="-k name"` passes through |
-| `lint` | `ruff check` + `ruff format --check` on `src tests` | no file changes |
-| `format` | `ruff check --fix` + `ruff format` on `src tests` | |
+| `install-browser` | `playwright install chromium` | downloads headless Chromium (network); run once per machine before `test-e2e` |
+| `test` | `uv run --no-sync pytest $(ARGS)` | `ARGS="-k name"` passes through; unit and HTTP tests in `tests/`, never needs a browser |
+| `test-e2e` | `uv run --no-sync pytest e2e $(ARGS)` | real-browser tests in `e2e/`; fails with a hint if Chromium is missing |
+| `lint` | `ruff check` + `ruff format --check` on `src tests e2e` | no file changes |
+| `format` | `ruff check --fix` + `ruff format` on `src tests e2e` | |
 | `build` | `uv build` | sdist + wheel into `dist/` |
 | `run` | `python -m tto serve $(ARGS)` | dev server; reads `TTO_*` env (see `docs/sprints/USER_STORIES_SPRINT1.md` §5); production uses `gunicorn "tto.app:create_app()"` |
 | `demo` | `python -m tto demo $(ARGS)` | sample gate + dev stand-in checker, loopback only; prints a sample tap link |
@@ -66,6 +70,7 @@ Standard targets deliberately absent: None.
 | Gate | Target | Required before |
 |---|---|---|
 | Tests | `make test` | every handoff to Trin; sprint close |
+| Browser tests | `make test-e2e` | handoff to Trin for any phase touching the gate page; sprint close |
 | Lint / format check | `make lint` | every handoff to Trin; sprint close |
 | Security scan (secrets + dependencies) | `make security-scan` | Switch's phase review; sprint close; release |
 | Secret-scan hook | `.githooks/pre-commit` (after `make install-hooks`) | every commit |
@@ -118,6 +123,8 @@ None — everything runs locally. Deployment (container image, k3s manifests bes
 - Runtime dependencies (Flask, Gunicorn) are third-party, unlike gsworks' stdlib-only gateway; this is the user's decision.
 - `pip-audit --no-deps` runs without hash-pinning (uv export uses `--no-hashes`); accepted because the audit input is the committed lockfile.
 - Container build and deploy targets do not exist yet.
+- JavaScript has no linter or formatter; correctness rests on the e2e tests. The Chromium download is not hash-pinned by us (Playwright pins its own browser build per release); `pip-audit` does not cover it.
+- `make test-e2e` was only run on this one machine (aarch64 Linux, headless).
 - The pre-commit hook was proven once by staging a fake key (commit refused, exit 1).
 - Unverified: behaviour on a machine without network access (`make install` needs it), and Python 3.13 download by uv on a host with no 3.13 (tested on a host that has it).
 
@@ -125,7 +132,7 @@ None — everything runs locally. Deployment (container image, k3s manifests bes
 
 Run by Tank at sprint close (`*devops sdlc-check`):
 
-1. `make distclean && make install && make test && make lint` passes.
+1. `make distclean && make install && make test && make lint` passes; with Chromium installed, `make test-e2e` passes too.
 2. Every third-party import is declared in `pyproject.toml`; nothing was installed by hand.
 3. Every target in section 3 exists and still does what the table says; new targets are listed.
 4. No doc or script tells people to bypass `make` or install outside `.venv/`.
@@ -134,7 +141,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `git diff main...HEAD -- pyproject.toml uv.lock` is explained by the sprint's tasks, and the two version strings in section 7 match.
 
 ---
-*Last verified: 2026-11-11 against Sprint 1 close (branch sprint/1-tap-to-open), by Tank.*
+*Last verified: 2026-11-16 against Sprint 2 Phase 0 (branch sprint/2-gate-pages): `make test` (196), `make lint`, `make install-browser`, `make test-e2e` (1) run; by Tank.*
 
 <!-- RUBRIC-START -->
 ## Check — SDLC

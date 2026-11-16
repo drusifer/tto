@@ -1,4 +1,4 @@
-.PHONY: install test lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -8,15 +8,23 @@ test: ## Run the test suite (ARGS="-k name" passes through)
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
 	$(UV) run --no-sync pytest $(ARGS)
 
+install-browser: ## Download Chromium for the e2e tests (network; once per machine)
+	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
+	$(UV) run --no-sync playwright install chromium
+
+test-e2e: ## Run the real-browser tests (needs 'make install-browser'); ARGS="-k name"
+	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
+	$(UV) run --no-sync pytest e2e $(ARGS)
+
 lint: ## Static checks, no file changes
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
-	$(UV) run --no-sync ruff check src tests
-	$(UV) run --no-sync ruff format --check src tests
+	$(UV) run --no-sync ruff check src tests e2e
+	$(UV) run --no-sync ruff format --check src tests e2e
 
 format: ## Rewrite files to project style
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
-	$(UV) run --no-sync ruff check --fix src tests
-	$(UV) run --no-sync ruff format src tests
+	$(UV) run --no-sync ruff check --fix src tests e2e
+	$(UV) run --no-sync ruff format src tests e2e
 
 build: ## Build sdist and wheel into dist/
 	$(UV) build
