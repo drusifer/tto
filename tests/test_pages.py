@@ -138,7 +138,7 @@ def test_shell_exposes_the_documented_hooks(world):
         "gate-frame",
     ):
         assert f'class="{hook}"' in html, hook
-    assert re.search(r'<button class="gate-target" type="button" disabled', html)
+    assert re.search(r'<button class="gate-target" type="button" aria-disabled="true"', html)
     assert 'role="status"' in html
     assert "<noscript>" in html
 
@@ -221,6 +221,14 @@ def test_shell_assets_are_public_and_revalidated(world, path, mimetype):
 def test_only_the_two_shell_assets_exist(world, path):
     app, _ = world
     assert get(app, path).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "banned", ["innerHTML", "outerHTML", "insertAdjacentHTML", "eval(", "document.write", "new Function"]
+)
+def test_gate_script_never_writes_markup_or_evaluates_text(world, banned):
+    app, _ = world
+    assert banned not in get(app, "/_tto/shell/gate.js").get_data(as_text=True)
 
 
 def test_shell_assets_contain_no_gated_data_or_secrets(world):

@@ -69,7 +69,8 @@ body {
   transition: opacity var(--tto-fade) ease, transform var(--tto-open) ease;
 }
 
-.gate-target:disabled { opacity: 0.45; cursor: default; }
+/* Inactive, but still focusable so a keyboard or screen-reader visitor can ask what to do. */
+.gate-target[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .gate-target:focus-visible { outline: 3px solid var(--tto-focus); outline-offset: 3px; }
 
 /* ---- title and status sit above the scene and are not inside the grayscale layer ---- */

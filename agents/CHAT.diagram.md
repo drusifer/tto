@@ -72,4 +72,10 @@ sequenceDiagram
     Note right of Switch: "security gate (phase 5):<br/>PASS. Title/fail_text/th<br/>eme/gate escaped via<br/>html.escape(quote=True),<br/>XSS payload test, one<br/>external script tag, n…"
     Morpheus->>Neo: "review"
     Note right of Morpheus: "code review (phase 5):<br/>APPROVED. Contract<br/>change vs plan: added<br/>.gate-scene (filtered<br/>layer) so red title is<br/>not greyed, data-base<br/>carries…"
+    Switch->>Morpheus: "review"
+    Note right of Switch: "security gate (phase 6):<br/>PASS. gate.js sets only<br/>textContent/attributes<br/>(test bans innerHTML/eva<br/>l/document.write), same-<br/>origin fetches, tap…"
+    Morpheus->>Neo: "review"
+    Note right of Morpheus: "code review (phase 6):<br/>APPROVED. 140-line<br/>script, one state<br/>machine, session-first<br/>boot means a visitor<br/>holding a session never<br/>burns a cou…"
+    Trin->>Switch: "uat"
+    Note right of Trin: "Phase 6 UAT (Trin-style,<br/>self-run, not<br/>independent): STORY-<br/>TTO-9 AC1-8 and STORY-<br/>TTO-12 AC1-4 proven in<br/>real Chromium by 23 e2e<br/>tests (stat…"
 ```

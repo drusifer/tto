@@ -8,8 +8,6 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
-from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import sync_playwright
 
 
 class _Page(BaseHTTPRequestHandler):
@@ -33,14 +31,7 @@ def server():
     httpd.shutdown()
 
 
-def test_chromium_loads_a_page(server):
-    with sync_playwright() as p:
-        try:
-            browser = p.chromium.launch()
-        except PlaywrightError as exc:
-            pytest.fail(f"Chromium is not installed; run 'make install-browser' ({exc})")
-        page = browser.new_page()
-        page.goto(server)
-        assert page.title() == "tto e2e"
-        assert page.inner_text("#x") == "hello"
-        browser.close()
+def test_chromium_loads_a_page(server, page):
+    page.goto(server)
+    assert page.title() == "tto e2e"
+    assert page.inner_text("#x") == "hello"

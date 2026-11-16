@@ -59,10 +59,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 6: The gate script — states, animation, access (STORY-TTO-9, STORY-TTO-12)
 *Phase goal: `gate.js` and `base.css` implement every page state with the animations, the failure text and full accessibility, proven in a real browser.*
-- [ ] **Task 6.1:** Tests first (Playwright), then `gate.js`: boot sequence, `inactive` → `validating` → `active` → `opening` → `open`, `failed` and `unavailable`, address-bar stripping, session-first boot, frame load on open, `textContent` only; `base.css` transitions, red fading title, `prefers-reduced-motion`, focus ring, status text. (*Owner: Neo | Level: L3 — state machine across script, CSS and server, accessibility, failure matrix | Trace: STORY-TTO-9 AC 1–8; STORY-TTO-12 AC 1–4; ADR-0004, 0005 | Verification: `bobp make test-e2e && bobp make test && bobp make lint`*)
-- [ ] **Task 6.2:** UAT of Phase 6 in Chromium: valid, replayed and altered taps, reload, no-tap visit, 503, keyboard-only, reduced motion. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-9, 12 | Verification: UAT verdict with evidence in `agents/CHAT.md`*)
-- [ ] **Task 6.3:** Security review: DOM writes, script CSP, exchange client, param handling. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 6): ...` in `agents/CHAT.md`*)
-- [ ] **Task 6.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0004, 0005 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 6.1:** Tests first (Playwright), then `gate.js`: boot sequence, `inactive` → `validating` → `active` → `opening` → `open`, `failed` and `unavailable`, address-bar stripping, session-first boot, frame load on open, `textContent` only; `base.css` transitions, red fading title, `prefers-reduced-motion`, focus ring, status text. (*Owner: Neo | Level: L3 — state machine across script, CSS and server, accessibility, failure matrix | Trace: STORY-TTO-9 AC 1–8; STORY-TTO-12 AC 1–4; ADR-0004, 0005 | Verification: `bobp make test-e2e && bobp make test && bobp make lint`*)
+- [x] **Task 6.2:** UAT of Phase 6 in Chromium: valid, replayed and altered taps, reload, no-tap visit, 503, keyboard-only, reduced motion. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-9, 12 | Verification: UAT verdict with evidence in `agents/CHAT.md`*)
+- [x] **Task 6.3:** Security review: DOM writes, script CSP, exchange client, param handling. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 6): ...` in `agents/CHAT.md`*)
+- [x] **Task 6.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0004, 0005 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 7: Two themes and the theme guide (STORY-TTO-13, STORY-TTO-10 AC 3)
 *Phase goal: `make demo` shows two differently themed gates, and `docs/THEMES.md` documents the hooks and states.*

@@ -30,7 +30,7 @@ _SHELL = """<!doctype html>
 <div class="gate-stage">
 <div class="gate-scene">
 <div class="gate-tile"></div>
-<button class="gate-target" type="button" disabled>Open</button>
+<button class="gate-target" type="button" aria-disabled="true">Open</button>
 </div>
 <h1 class="gate-title" data-default-title="{title}">{title}</h1>
 <p class="gate-status" role="status"></p>
