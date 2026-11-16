@@ -7,7 +7,6 @@ import pytest
 from tto import session
 from tto.app import create_app
 from tto.config import Gate, Registry, Settings, Tag
-from tto.replay import ReplayGuard
 
 UID, UID2, UID_OTHER, UID_UNKNOWN = "04AABBCCDDEEFF", "04112233445566", "04CCCCCCCCCCCC", "04DEADBEEF0000"
 CMAC = "0011223344556677"
@@ -17,18 +16,25 @@ REFUSAL = b"Tap your keepsake to open this"
 
 
 class FakeValidator:
+    """Behaves like the real validator in consume mode: CMAC first, then the counter is recorded once."""
+
     def __init__(self, verdict="valid"):
         self.verdict = verdict
         self.calls = []
+        self.last = {}
+        self.lock = threading.Lock()
 
     def validate(self, uid, counter, cmac):
         self.calls.append((uid, counter, cmac))
-        return self.verdict if cmac == CMAC else "invalid"
-
-
-class FailingReplay:
-    def accept(self, uid, counter):
-        raise RuntimeError("disk gone")
+        if cmac != CMAC:
+            return "invalid"
+        if self.verdict != "valid":
+            return self.verdict
+        with self.lock:
+            if counter <= self.last.get(uid, -1):
+                return "replayed"
+            self.last[uid] = counter
+            return "valid"
 
 
 @pytest.fixture
@@ -54,11 +60,10 @@ def world(tmp_path):
             UID_OTHER: Tag(UID_OTHER, "other", None),
         },
     )
-    settings = Settings(tmp_path / "gates.yaml", SECRET, "http://v", False, str(tmp_path / "r.db"), True)
+    settings = Settings(tmp_path / "gates.yaml", SECRET, "http://v", False, True)
     validator = FakeValidator()
-    replay = ReplayGuard(tmp_path / "r.db")
-    app = create_app(settings=settings, registry=registry, validator=validator, replay=replay)
-    return app, validator, replay, tmp_path
+    app = create_app(settings=settings, registry=registry, validator=validator)
+    return app, validator, tmp_path
 
 
 def exchange(client, gate="album", uid=UID, ctr="1", cmac=CMAC, body=None, **kwargs):
@@ -140,12 +145,9 @@ def test_lower_counter_is_refused_higher_is_accepted(world):
 
 
 def test_there_is_no_grace_window_even_for_an_immediate_reopen(world):
-    app, _, replay, _ = world
-    clock = [1_000_000.0]
-    replay.clock = lambda: clock[0]
+    app, *_ = world
     assert exchange(app.test_client(), ctr="5").status_code == 200
     assert exchange(app.test_client(), ctr="5").status_code == 401
-    clock[0] += 1
     assert exchange(app.test_client(), ctr="5").status_code == 401
 
 
@@ -171,7 +173,7 @@ def test_two_simultaneous_exchanges_of_one_counter_open_exactly_one(world):
 
 
 def test_tag_for_another_gate_does_not_open_this_one(world):
-    app, validator, _, _ = world
+    app, validator, _ = world
     c = app.test_client()
     r = exchange(c, uid=UID_OTHER)
     assert r.status_code == 401 and cookie_for(c) is None
@@ -278,12 +280,20 @@ def test_validator_unavailable_is_503_and_records_nothing(world):
     assert exchange(c, ctr="7").status_code == 200  # counter not burnt
 
 
-def test_replay_store_error_is_503_and_sets_no_cookie(world):
+def test_a_replayed_verdict_is_the_same_401_and_sets_no_cookie(world):
     app, *_ = world
-    app.config["TTO_REPLAY"] = FailingReplay()
     c = app.test_client()
-    r = exchange(c)
-    assert r.status_code == 503 and r.json == {"ok": False, "retry": True} and cookie_for(c) is None
+    assert exchange(c, ctr="9").status_code == 200
+    c2 = app.test_client()
+    r = exchange(c2, ctr="9")
+    assert r.status_code == 401 and r.json == {"ok": False} and cookie_for(c2) is None
+
+
+def test_tto_asks_the_validator_to_consume_and_keeps_no_counter_state_of_its_own(world):
+    app, validator, tmp = world
+    exchange(app.test_client(), ctr="3")
+    assert validator.calls == [(UID, 3, CMAC)]
+    assert not list(tmp.glob("*.db")), "tto must not keep its own replay database"
 
 
 def test_validator_exception_is_503(world):
@@ -428,7 +438,7 @@ def test_traversal_and_hidden_files_are_not_served(world, path):
 
 
 def test_symlink_out_of_gate_is_not_served(world):
-    app, _, _, tmp = world
+    app, _, tmp = world
     os.symlink(tmp / "secret.txt", tmp / "album" / "leak.txt")
     c = app.test_client()
     open_session(c)
@@ -437,7 +447,7 @@ def test_symlink_out_of_gate_is_not_served(world):
 
 
 def test_directory_without_index_is_not_listed(world):
-    app, _, _, tmp = world
+    app, _, tmp = world
     (tmp / "album" / "bare").mkdir()
     c = app.test_client()
     open_session(c)

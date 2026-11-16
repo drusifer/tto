@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import threading
 
 from .validator import Verdict
 
@@ -23,9 +24,18 @@ def sample_cmac(uid: str, counter: int) -> str:
 
 class DevValidator:
     def __init__(self) -> None:
+        self._last: dict[str, int] = {}
+        self._lock = threading.Lock()
         log.warning(
             "DEV TAG VALIDATOR ACTIVE - NOT FOR PRODUCTION: any holder of the sample recipe can open gates"
         )
 
     def validate(self, uid: str, counter: int, cmac: str) -> Verdict:
-        return "valid" if hmac.compare_digest(sample_cmac(uid, counter), cmac) else "invalid"
+        """Like the real validator in consume mode: check the CMAC, then record the counter once."""
+        if not hmac.compare_digest(sample_cmac(uid, counter), cmac):
+            return "invalid"
+        with self._lock:
+            if counter <= self._last.get(uid, -1):
+                return "replayed"
+            self._last[uid] = counter
+            return "valid"

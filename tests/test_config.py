@@ -342,13 +342,17 @@ def test_settings_defaults(tmp_path):
     assert s.config_path == tmp_path / "gates.yaml"
     assert s.validator_url == "http://validator:8080"
     assert s.dev_fake_validator is False
-    assert s.replay_db == "replay.db"
     assert s.cookie_secure is True
 
 
 def test_settings_overrides(tmp_path):
-    s = load_settings(env(tmp_path, TTO_REPLAY_DB="/d/r.db", TTO_COOKIE_SECURE="0"))
-    assert (s.replay_db, s.cookie_secure) == ("/d/r.db", False)
+    s = load_settings(env(tmp_path, TTO_COOKIE_SECURE="0"))
+    assert s.cookie_secure is False
+
+
+def test_the_removed_replay_db_setting_is_an_error_not_ignored(tmp_path):
+    with pytest.raises(ConfigError, match="TTO_REPLAY_DB: removed"):
+        load_settings(env(tmp_path, TTO_REPLAY_DB="/d/r.db"))
 
 
 @pytest.mark.parametrize("missing", ["TTO_CONFIG", "TTO_SESSION_SECRET"])

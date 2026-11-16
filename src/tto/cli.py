@@ -70,7 +70,6 @@ def build_demo(workdir: Path) -> tuple[Flask, dict[str, DemoLinks]]:
     """Two sample gates with different themes. Returns the app and a valid and an altered link for each."""
     from .config import PACKAGED_THEMES, Gate, Registry, Settings, Tag
     from .devvalidator import DevValidator
-    from .replay import ReplayGuard
 
     for demo in DEMO_GATES:
         if not (_DEMO_DIR / demo.name).is_dir():
@@ -78,9 +77,8 @@ def build_demo(workdir: Path) -> tuple[Flask, dict[str, DemoLinks]]:
         if not (PACKAGED_THEMES / demo.theme / "theme.css").is_file():
             raise ConfigError(f"demo theme {demo.theme!r} not found in {PACKAGED_THEMES}")
     if workdir.exists():
-        shutil.rmtree(workdir)  # fresh replay state every run, so the sample links always work once
+        shutil.rmtree(workdir)
     workdir.mkdir(parents=True)
-    db = workdir / "replay.db"
     registry = Registry(
         gates={
             demo.name: Gate(
@@ -96,13 +94,9 @@ def build_demo(workdir: Path) -> tuple[Flask, dict[str, DemoLinks]]:
         },
         tags={demo.uid: Tag(demo.uid, demo.name, demo.label) for demo in DEMO_GATES},
     )
-    settings = Settings(workdir / "gates.yaml", _DEMO_SECRET, None, True, str(db), False)
-    app = create_app(
-        settings=settings,
-        registry=registry,
-        validator=DevValidator(),
-        replay=ReplayGuard(db),
-    )
+    settings = Settings(workdir / "gates.yaml", _DEMO_SECRET, None, True, False)
+    # A new DevValidator remembers no counters, so the sample links work once per run.
+    app = create_app(settings=settings, registry=registry, validator=DevValidator())
     links = {}
     for demo in DEMO_GATES:
         valid = sample_link(demo.name, demo.uid, 1)

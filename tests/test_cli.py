@@ -63,7 +63,7 @@ def test_demo_shell_pages_use_their_own_theme(tmp_path):
     assert c.get("/_tto/themes/keepsake/theme.css").status_code == 200
 
 
-def test_demo_replay_state_starts_fresh_each_time(tmp_path):
+def test_demo_sample_links_work_once_per_run(tmp_path):
     work = tmp_path / ".demo"
     app, links = cli.build_demo(work)
     assert exchange_link(app.test_client(), links["album"].valid).status_code == 200
@@ -128,7 +128,6 @@ def test_serve_never_uses_the_stand_in_by_default(tmp_path, monkeypatch):
     monkeypatch.setenv("TTO_SESSION_SECRET", "x" * 32)
     monkeypatch.setenv("TTO_TAG_VALIDATOR_URL", "http://127.0.0.1:9")
     monkeypatch.delenv("TTO_DEV_FAKE_VALIDATOR", raising=False)
-    monkeypatch.setenv("TTO_REPLAY_DB", str(tmp_path / "r.db"))
     app = cli.create_serving_app()
     assert type(app.config["TTO_VALIDATOR"]).__name__ == "TagValidatorClient"
 

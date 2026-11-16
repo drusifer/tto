@@ -51,13 +51,28 @@ class TestTagValidatorClient(unittest.TestCase):
         _Stub.body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
 
     def test_valid(self) -> None:
-        self._respond(200, {"valid": True, "uid": "04AABBCCDDEEFF", "counter": 5})
+        self._respond(200, {"valid": True, "consumed": True, "uid": "04AABBCCDDEEFF", "counter": 5})
         self.assertEqual(self.client.validate("04AABBCCDDEEFF", 5, "0011223344556677"), "valid")
         self.assertEqual(_Stub.last_request["path"], "/api/v1/validate")
         self.assertEqual(
             _Stub.last_request["json"],
-            {"uid": "04AABBCCDDEEFF", "counter": 5, "cmac": "0011223344556677"},
+            {"uid": "04AABBCCDDEEFF", "counter": 5, "cmac": "0011223344556677", "consume": True},
         )
+
+    def test_valid_without_consumed_is_unavailable_so_an_old_validator_cannot_disable_replay_protection(
+        self,
+    ) -> None:
+        for body in ({"valid": True}, {"valid": True, "consumed": False}, {"valid": True, "consumed": "yes"}):
+            self._respond(200, body)
+            self.assertEqual(self.client.validate("04AABBCCDDEEFF", 5, "0011223344556677"), "unavailable")
+
+    def test_replayed_counter(self) -> None:
+        self._respond(200, {"valid": False, "reason": "replayed", "consumed": False})
+        self.assertEqual(self.client.validate("04AABBCCDDEEFF", 5, "0011223344556677"), "replayed")
+
+    def test_counter_store_trouble_is_unavailable(self) -> None:
+        self._respond(503, {"valid": False, "error": "Counter store unavailable"})
+        self.assertEqual(self.client.validate("04AABBCCDDEEFF", 5, "0011223344556677"), "unavailable")
 
     def test_cmac_mismatch_is_invalid(self) -> None:
         self._respond(200, {"valid": False, "error": "CMAC mismatch"})

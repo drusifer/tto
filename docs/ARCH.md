@@ -11,7 +11,7 @@ Example: a photo album that opens only when the NFC tag on a related keepsake is
 | Content | one vCard file (`VCARD_PATH`) | many **gates**, each with a content root and a kind |
 | Tag → content | implicit (any valid tag opens the vCard) | explicit **tag registry** mapping uid → gate (+ label) |
 | After the tap | one JSON response; reload works only via a 10-min same-counter grace | **signed session cookie** scoped to the gate |
-| Replay | per-uid max counter + grace window (SQLite) | per-uid max counter, applies to the *tap* only; the session covers reloads |
+| Replay | per-uid max counter + grace window (SQLite) | per-uid max counter, recorded **by the tag-validator** (`consume: true`, ADR-0006); tto keeps no replay store; applies to the *tap* only, the session covers reloads |
 | CMAC check | delegated to in-cluster `tag-validator` | unchanged (reused, behind the same client interface) |
 | Keys | `tag-validator` / `GlobalHeadsOrTails` CSV | unchanged; tto never holds AES keys |
 
@@ -30,8 +30,9 @@ Kept as is: validate-then-release ordering, `no-store` responses, no CORS, gener
 NFC tap → https://<host>/g/<gate>?uid=..&ctr=..&cmac=..
   1. parse params (uid 14 hex, ctr ≤ 6 hex, cmac 16 hex)      → 400
   2. registry: uid is bound to <gate>?                         → 401 invalid (same as bad CMAC; no oracle)
-  3. tag-validator POST /api/v1/validate                       → 401 invalid / 503 unavailable
-  4. replay guard: ctr > max_ctr(uid)                          → 401 replayed
+  3. tag-validator POST /api/v1/validate {consume:true}: checks CMAC, then records ctr
+     only if ctr > max_ctr(uid)                                → 401 invalid or replayed / 503 unavailable
+     (a "valid" without consumed:true is treated as 503: an old validator must not disable replay protection)
   5. Set-Cookie session; 303 → /g/<gate>/   (tap params stripped from the URL)
 GET /g/<gate>/…  (cookie required) → serves the gate's content, else 401 → "tap your keepsake" page
 ```
@@ -50,7 +51,7 @@ The session carries only `gate` and the tag's `label` (e.g. "Grandma's copy"), s
 
 ## 6. Deployment
 
-New service `tto` in the same k3s cluster, successor to `contact_gateway`. nginx proxies `/g/` to it (GET only, per-IP rate limit like `/api/contact/card`); tag-validator stays ClusterIP-only (NetworkPolicy: nginx → tto → tag-validator). State: SQLite replay DB on a PVC (single replica, as ADR-0006) plus a session-signing secret.
+New service `tto` in the same k3s cluster, successor to `contact_gateway`. nginx proxies `/g/` to it (GET only, per-IP rate limit like `/api/contact/card`); tag-validator stays ClusterIP-only (NetworkPolicy: nginx → tto → tag-validator). State: only a session-signing secret. Used counters live in the tag-validator (one `tag-ctr-<uid>` Secret per tag in its namespace, Kubernetes compare-and-set), so tto needs no PVC and may run more than one replica.
 
 ## 7. Config shape (sketch)
 

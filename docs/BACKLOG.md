@@ -3,8 +3,9 @@
 Owner: Cypher. Ordered roughly by when it is likely to matter. Items name where they came from.
 
 ## Next candidates
-- **Validator-side counter tracking** (owner, Sprint 2 planning): let the tag-validator in GlobalHeadsOrTails remember the last counter per tag and answer `valid: false, reason: replayed`, so tto could drop its own replay guard and SQLite file. Needs a change to a shared service (also used by the coin game); tto keeps its replay guard until then.
-- **Deployment** (Sprint 1 retro b): container image, Helm chart and k3s manifests, nginx `location /g/` (GET and POST on `/g/<gate>/api/exchange`, rate limit, log `$uri` not the query string), NetworkPolicies, volumes and secrets. Touches `pi-patch/cluster`, outside this repo.
+- **Merge and deploy the validator change** (Sprint 3, owner): `GlobalHeadsOrTails` branch `sprint/validator-consume` (one local commit, not pushed) adds `consume:true`. It must be merged, built and rolled out **before** tto is deployed, or every tap is a 503 by design (ADR-0006). The coin game is unaffected.
+- **Deployment** (Sprint 1 retro b): container image, Helm chart and k3s manifests, nginx `location /g/` (GET and POST on `/g/<gate>/api/exchange`, rate limit, log `$uri` not the query string), NetworkPolicies, secrets. No PVC is needed any more (ADR-0006). Touches `pi-patch/cluster`, outside this repo.
+- **Prune old counter Secrets** (Sprint 3): one small `tag-ctr-<uid>` Secret per tapped tag accumulates in the validator's namespace; delete them when a tag's key is deleted.
 - **Real-tag end-to-end test** (retro a): a real NTAG 424 tag against the in-cluster tag-validator.
 - **Migrate `/contact/` as a gate** (retro c).
 
@@ -14,7 +15,7 @@ Owner: Cypher. Ordered roughly by when it is likely to matter. Items name where 
 - **Cross-browser check** (Sprint 2 retro): the e2e suite runs Chromium only. Run it in Firefox and WebKit, especially the sandboxed-frame cookie behavior (finding S1) and the `grayscale` filter transition.
 - **nginx must route `/_tto/` as well as `/g/`** (Sprint 2): the shell loads `/_tto/shell/*` and `/_tto/themes/*`. Part of Deployment; also keep log lines free of query strings.
 - **Per-gate hosts or a CSP-based design** if anyone but the owner ever writes gate content (ADR-0004: scripts in one gate's content can reach another gate the visitor also holds).
-- **Instant "tap again" for scanners** (Sprint 2): a script-running link scanner can use a counter before the person does. Consider a short server-side "pending" step or validator-side counting (above).
+- **Instant "tap again" for scanners** (Sprint 2): a script-running link scanner can use a counter before the person does. Validator-side counting (done, ADR-0006) does not change this; it needs a short "pending" step.
 - **Version bump and tag** for Sprint 2 (owner): `pyproject.toml` and `src/tto/__init__.py` are still 0.1.0.
 
 - **A way back from the gift** (Sprint 2, Smith): once open, the gift fills the screen with no link back to the gate page; add an optional, themable close control.

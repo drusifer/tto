@@ -13,7 +13,6 @@ from werkzeug.serving import make_server
 
 from tto.app import create_app
 from tto.config import Gate, Registry, Settings, Tag
-from tto.replay import ReplayGuard
 
 CMAC = "0011223344556677"
 BAD_CMAC = "FFFFFFFFFFFFFFFF"
@@ -31,15 +30,23 @@ SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect widt
 
 
 class SwitchableValidator:
-    """Stands in for the tag-validator service; `verdict` can be flipped mid-test."""
+    """Stands in for the tag-validator service in consume mode; `verdict` can be flipped mid-test."""
 
     def __init__(self) -> None:
         self.verdict = "valid"
+        self.last: dict[str, int] = {}
+        self.lock = threading.Lock()
 
     def validate(self, uid: str, counter: int, cmac: str) -> str:
         if self.verdict != "valid":
             return self.verdict
-        return "valid" if cmac == CMAC else "invalid"
+        if cmac != CMAC:
+            return "invalid"
+        with self.lock:
+            if counter <= self.last.get(uid, -1):
+                return "replayed"
+            self.last[uid] = counter
+            return "valid"
 
 
 @dataclass
@@ -79,11 +86,9 @@ def site(tmp_path: Path):
         },
         tags={UID: Tag(UID, "album", None), UID_2: Tag(UID_2, "quiet", None)},
     )
-    settings = Settings(tmp_path / "gates.yaml", SECRET, "http://v", False, str(tmp_path / "r.db"), False)
+    settings = Settings(tmp_path / "gates.yaml", SECRET, "http://v", False, False)
     validator = SwitchableValidator()
-    app = create_app(
-        settings=settings, registry=registry, validator=validator, replay=ReplayGuard(tmp_path / "r.db")
-    )
+    app = create_app(settings=settings, registry=registry, validator=validator)
     server = make_server("127.0.0.1", 0, app, threaded=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield Site(f"http://127.0.0.1:{server.server_port}", validator)

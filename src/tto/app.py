@@ -11,7 +11,6 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Protocol
 
 from flask import Flask, Response, current_app, jsonify, request, send_file
 
@@ -19,7 +18,6 @@ from . import session
 from .config import Gate, Registry, Settings, load_registry, load_settings
 from .content import resolve
 from .pages import SHELL_CSP, render_shell
-from .replay import ReplayGuard
 from .tap import mask_uid, normalise
 from .validator import TagValidatorClient, Validator
 
@@ -40,10 +38,6 @@ _WEB = Path(__file__).parent / "web"
 _SHELL_ASSETS = frozenset({"base.css", "gate.js"})  # the only files served from /_tto/shell/
 # Public, identical for every visitor and free of gated data: revalidate instead of "no-store".
 _PUBLIC_ENDPOINTS = frozenset({"gate_page", "shell_asset", "theme_file"})
-
-
-class Replay(Protocol):
-    def accept(self, uid: str, counter: int) -> bool: ...
 
 
 def _not_found() -> Response:
@@ -106,17 +100,8 @@ def _exchange(gate: Gate) -> Response:
         return _json(_RETRY, 503)
     if verdict == "unavailable":
         return _json(_RETRY, 503)
-    if verdict != "valid":
-        log.info("refused exchange uid=%s gate=%s ctr=%d: invalid", who, gate.name, counter)
-        return _json(_REFUSED, 401)
-
-    try:
-        fresh = current_app.config["TTO_REPLAY"].accept(uid, counter)
-    except Exception:
-        log.exception("replay store error")
-        return _json(_RETRY, 503)
-    if not fresh:
-        log.info("refused exchange uid=%s gate=%s ctr=%d: replayed", who, gate.name, counter)
+    if verdict != "valid":  # "valid" means the validator checked the CMAC and recorded the counter
+        log.info("refused exchange uid=%s gate=%s ctr=%d: %s", who, gate.name, counter, verdict)
         return _json(_REFUSED, 401)
 
     log.info("opened gate=%s uid=%s ctr=%d", gate.name, who, counter)
@@ -153,7 +138,6 @@ def create_app(
     settings: Settings | None = None,
     registry: Registry | None = None,
     validator: Validator | None = None,
-    replay: Replay | None = None,
 ) -> Flask:
     """Build the app. Anything not passed in is built from the environment (gunicorn: tto.app:create_app())."""
     if settings is None:
@@ -168,8 +152,6 @@ def create_app(
         else:
             assert settings.validator_url is not None  # guaranteed by load_settings
             validator = TagValidatorClient(settings.validator_url)
-    if replay is None:
-        replay = ReplayGuard(settings.replay_db)
 
     themes = {gate.theme: gate.theme_dir for gate in registry.gates.values()}
 
@@ -177,7 +159,6 @@ def create_app(
     app.config.update(
         TTO_REGISTRY=registry,
         TTO_VALIDATOR=validator,
-        TTO_REPLAY=replay,
         TTO_SECRET=settings.session_secret,
         TTO_COOKIE_SECURE=settings.cookie_secure,
     )

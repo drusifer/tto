@@ -55,7 +55,6 @@ def world(tmp_path):
         "TTO_CONFIG": str(tmp_path / "gates.yaml"),
         "TTO_SESSION_SECRET": SECRET,
         "TTO_TAG_VALIDATOR_URL": "http://v",
-        "TTO_REPLAY_DB": str(tmp_path / "r.db"),
         "TTO_COOKIE_SECURE": "0",
         "TTO_THEMES_DIR": str(themes),
     }

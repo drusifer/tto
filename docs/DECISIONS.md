@@ -61,4 +61,17 @@ The gated content shows in an iframe loaded only after the visitor presses Open.
 
 **Decision.** The tap URL is a static page. Its script sends `{uid, ctr, cmac}` to `POST /g/<gate>/api/exchange` (JSON only, 1 KB cap), which checks in order: well-formed, tag registered to this gate, CMAC valid at the tag-validator (tto never holds keys), counter strictly greater than any seen for that tag (atomic SQLite `BEGIN IMMEDIATE`), then sets the gate-scoped cookie. The counter is recorded only after a valid CMAC, so a forged tap cannot burn a real one; a 503 records nothing. A visitor who already holds a valid session never sends the tap (`GET api/session` first), so reloading or re-opening an old link costs no counter. The tap parameters are removed from the address bar after a 200 or 401 and kept after a 503 so a reload can retry.
 
-**Consequences.** A copied or replayed link opens nothing and a lost response costs one more tap. A script-running link scanner could use a counter before the person does (they tap again). CMAC validation stays at the validator; counter tracking there is a backlog item that would let tto drop its own table.
+**Consequences.** A copied or replayed link opens nothing and a lost response costs one more tap. A script-running link scanner could use a counter before the person does (they tap again). CMAC validation stays at the validator; counter tracking there is a backlog item that would let tto drop its own table. *(Done in Sprint 3: ADR-0006.)*
+
+## ADR-0006: The tag-validator records used counters; tto keeps no replay store
+
+*   **Status**: Accepted (Sprint 3, 2026-11-16)
+*   **Related**: ADR-0005; `GlobalHeadsOrTails/tag_validator_service` (branch `sprint/validator-consume`)
+
+**Context.** tto kept its own SQLite table of the highest counter per tag. That tied tto to one replica and a PVC, and put the "is this tap fresh" decision in a second place from the "is this tap genuine" decision. The validator is shared with the coin game, which relies on it being stateless.
+
+**Options.** (1) Keep tto's SQLite. (2) Validator counts for every caller. (3) Validator counts only when asked (`consume: true`). Counters in SQLite on a PVC (single replica) or in Kubernetes objects.
+
+**Decision.** Option 3 with counters in Kubernetes. `POST /api/v1/validate` with JSON `"consume": true` checks the CMAC, then records the counter only if it is strictly greater than any consumed before, answering `valid:false, reason:"replayed"` otherwise. Counters live in one `tag-ctr-<uid>` Secret per tag, never in the key Secret, updated with resourceVersion compare-and-set, so replicas agree. GET and requests without the flag are unchanged (the coin game is untouched). A store failure is `503` and records nothing. tto sends the flag on every exchange, deletes `replay.py` and its SQLite file, and refuses `TTO_REPLAY_DB` as a removed setting. tto treats `valid:true` **without `consumed:true`** as unavailable (503), so a validator that predates the flag cannot silently turn replay protection off.
+
+**Consequences.** Good: tto is stateless apart from the signing secret (several replicas, no PVC); the counter and the CMAC are decided in one atomic place. Bad: deploying tto now requires the new validator first (an old one makes every tap a 503 until upgraded, by design); the counter Secrets add one small object per tag to the validator's namespace; the in-memory validator backend forgets counters on restart (tests only). A scanner that runs the page script can still burn a counter (unchanged; the person taps again).

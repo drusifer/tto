@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 
 log = logging.getLogger(__name__)
 
-Verdict = Literal["valid", "invalid", "unavailable"]
+Verdict = Literal["valid", "invalid", "replayed", "unavailable"]
 
 
 class Validator(Protocol):
@@ -34,7 +34,8 @@ class TagValidatorClient:
         self.timeout = timeout
 
     def validate(self, uid: str, counter: int, cmac: str) -> Verdict:
-        payload = json.dumps({"uid": uid, "counter": counter, "cmac": cmac}).encode()
+        # consume: the validator records the counter after a valid CMAC, so a tap works once.
+        payload = json.dumps({"uid": uid, "counter": counter, "cmac": cmac, "consume": True}).encode()
         req = Request(
             self.endpoint, data=payload, headers={"Content-Type": "application/json"}, method="POST"
         )
@@ -52,10 +53,20 @@ class TagValidatorClient:
             log.warning("tag-validator unreachable or bad response: %s", exc.__class__.__name__)
             return "unavailable"
 
-        valid = data.get("valid") if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            log.warning("tag-validator response is not an object")
+            return "unavailable"
+        valid = data.get("valid")
         if valid is True:
-            return "valid"
+            # A validator that predates "consume" answers valid without recording anything. Accepting
+            # that would silently turn replay protection off, so only an explicit consumed:true opens.
+            if data.get("consumed") is True:
+                return "valid"
+            log.warning(
+                "tag-validator did not confirm the counter was consumed; refusing (is it up to date?)"
+            )
+            return "unavailable"
         if valid is False:
-            return "invalid"
+            return "replayed" if data.get("reason") == "replayed" else "invalid"
         log.warning("tag-validator response missing boolean 'valid'")
         return "unavailable"

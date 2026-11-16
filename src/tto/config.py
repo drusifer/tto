@@ -67,7 +67,6 @@ class Settings:
     session_secret: str
     validator_url: str | None
     dev_fake_validator: bool
-    replay_db: str
     cookie_secure: bool
     themes_dir: Path | None = None
 
@@ -249,6 +248,11 @@ def load_settings(env: Mapping[str, str]) -> Settings:
             "TTO_GRACE_SECONDS: removed; a tap counter is single use, so there is no grace window"
         )
 
+    if "TTO_REPLAY_DB" in env:
+        raise ConfigError(
+            "TTO_REPLAY_DB: removed; the tag-validator now records used counters, so tto keeps no replay store"
+        )
+
     themes = env.get("TTO_THEMES_DIR") or None
     if themes is not None and not Path(themes).is_dir():
         raise ConfigError("TTO_THEMES_DIR: not a directory")
@@ -259,6 +263,5 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         session_secret=secret,
         validator_url=url,
         dev_fake_validator=dev,
-        replay_db=env.get("TTO_REPLAY_DB", "replay.db"),
         cookie_secure=env.get("TTO_COOKIE_SECURE", "1") != "0",
     )
