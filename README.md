@@ -8,16 +8,20 @@ Successor to the `/contact/` gate in gsworks. Design: [`docs/ARCH.md`](docs/ARCH
 
 ```sh
 make install
-make demo      # sample album + stand-in checker on 127.0.0.1 (NOT FOR PRODUCTION)
+make demo      # two sample gates + stand-in checker on 127.0.0.1 (NOT FOR PRODUCTION)
 ```
 
-Open the tap link it prints. The album opens, and reloading or following links keeps working with no second tap. Open the altered link to see a refusal.
+It prints a valid and an altered tap link for each of two gates, `album` (the plain theme) and `postcard` (the keepsake theme). Open a gate's page: it starts in grayscale. Open its valid link: the page fades to color and the Open target comes alive; press it and the gift appears. A tap works once; the same link a second time, or the altered link, shows the gate's failure text in red and returns to the start. Reloading after a valid tap keeps working with no second tap.
+
+How a gate page works and how to restyle one: [`docs/THEMES.md`](docs/THEMES.md).
 
 ## Develop
 
 ```sh
-make test    # pytest
-make lint    # ruff
+make test          # pytest, no browser needed
+make lint          # ruff
+make install-browser   # once: downloads Chromium for the browser tests
+make test-e2e      # real-browser tests of the gate page
 make security-scan
 make help
 ```

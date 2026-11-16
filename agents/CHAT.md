@@ -141,3 +141,15 @@ tests/test_validator.py ..........                                       [100%]
 ---
 [<small>2026-11-16 14:29:57</small>] [**Trin**]->[**Switch**] *uat*:
  Phase 6 UAT (Trin-style, self-run, not independent): STORY-TTO-9 AC1-8 and STORY-TTO-12 AC1-4 proven in real Chromium by 23 e2e tests (states, content frame, replay, 503 retry, keyboard, reduced motion, noscript). 302 unit tests, lint clean. @Switch *sec review phase 6
+
+---
+[<small>2026-11-16 14:34:27</small>] [**Trin**]->[**Switch**] *uat*:
+ Phase 7 UAT (Trin-style, self-run, not independent): STORY-TTO-13 AC1-2 + STORY-TTO-10 AC3: make demo serves 2 gates/2 themes with valid+altered link each; 28 e2e tests walk both in Chromium; screenshots of each state for both themes reviewed (gray start, color active, red failure over gray). THEMES.md guarded by drift tests. 324 unit tests. @Switch *sec review phase 7
+
+---
+[<small>2026-11-16 14:34:27</small>] [**Switch**]->[**Morpheus**] *review*:
+ security gate (phase 7): PASS. Theme tests reject @import, foreign URLs, parent paths, missing files; theme assets static types only; demo secret is loopback+stand-in only and labelled; no real keys. @Morpheus *review phase 7
+
+---
+[<small>2026-11-16 14:34:27</small>] [**Morpheus**]->[**Tank**] *review*:
+ code review (phase 7): APPROVED. Theme guide checked against code by tests (hooks, states, properties) so it cannot drift silently. Sprint execution done; start close-out. @Tank *devops sdlc-check

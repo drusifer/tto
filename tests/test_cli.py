@@ -1,9 +1,12 @@
+import logging
+
 import pytest
 
 from tto import cli
 from tto.devvalidator import sample_cmac
 
-UID = "04AABBCCDDEEFF"
+ALBUM_UID = "04AABBCCDDEEFF"
+POSTCARD_UID = "04112233445566"
 
 
 def exchange_link(client, link):
@@ -13,41 +16,93 @@ def exchange_link(client, link):
     return client.post(f"{path}/api/exchange", json=params)
 
 
-def test_demo_app_serves_the_sample_album_end_to_end(tmp_path):
+def test_demo_has_two_gates_with_two_different_themes(tmp_path):
+    app, links = cli.build_demo(tmp_path / ".demo")
+    assert set(links) == {"album", "postcard"}
+    gates = app.config["TTO_REGISTRY"].gates
+    assert gates["album"].theme == "plain" and gates["postcard"].theme == "keepsake"
+    assert gates["album"].title != gates["postcard"].title
+    assert (
+        gates["album"].fail_text
+        and gates["postcard"].fail_text
+        and gates["album"].fail_text != gates["postcard"].fail_text
+    )
+
+
+def test_each_demo_gate_opens_with_its_own_valid_link(tmp_path):
     app, links = cli.build_demo(tmp_path / ".demo")
     c = app.test_client()
-    assert exchange_link(c, links.valid).status_code == 200
-    r = c.get("/g/demo/content/")
-    assert r.status_code == 200 and b"Demo album" in r.data
-    assert c.get("/g/demo/content/trip/").status_code == 200  # no second tap needed
-    assert c.get("/g/demo/content/sunrise.svg").status_code == 200
+    assert exchange_link(c, links["album"].valid).status_code == 200
+    assert b"Demo album" in c.get("/g/album/content/").data
+    assert c.get("/g/album/content/trip/").status_code == 200  # no second tap needed
+    assert c.get("/g/album/content/sunrise.svg").status_code == 200
+    assert c.get("/g/postcard/content/").status_code == 401  # the album tap opened only the album
+    assert exchange_link(c, links["postcard"].valid).status_code == 200
+    assert b"postcard" in c.get("/g/postcard/content/").data.lower()
 
 
-def test_demo_altered_link_is_refused(tmp_path):
+def test_each_demo_gates_tag_opens_only_its_own_gate(tmp_path):
     app, links = cli.build_demo(tmp_path / ".demo")
-    r = exchange_link(app.test_client(), links.altered)
-    assert r.status_code == 401 and r.json == {"ok": False}
+    c = app.test_client()
+    wrong = links["postcard"].valid.replace("/g/postcard", "/g/album")
+    assert exchange_link(c, wrong).status_code == 401
+
+
+def test_demo_altered_links_are_refused(tmp_path):
+    app, links = cli.build_demo(tmp_path / ".demo")
+    for gate in ("album", "postcard"):
+        r = exchange_link(app.test_client(), links[gate].altered)
+        assert r.status_code == 401 and r.json == {"ok": False}
+
+
+def test_demo_shell_pages_use_their_own_theme(tmp_path):
+    app, _ = cli.build_demo(tmp_path / ".demo")
+    c = app.test_client()
+    assert b"/_tto/themes/plain/theme.css" in c.get("/g/album").data
+    assert b"/_tto/themes/keepsake/theme.css" in c.get("/g/postcard").data
+    assert c.get("/_tto/themes/keepsake/theme.css").status_code == 200
 
 
 def test_demo_replay_state_starts_fresh_each_time(tmp_path):
     work = tmp_path / ".demo"
     app, links = cli.build_demo(work)
-    assert exchange_link(app.test_client(), links.valid).status_code == 200
-    assert exchange_link(app.test_client(), links.valid).status_code == 401  # single use
+    assert exchange_link(app.test_client(), links["album"].valid).status_code == 200
+    assert exchange_link(app.test_client(), links["album"].valid).status_code == 401  # single use
     app2, links2 = cli.build_demo(work)
-    assert exchange_link(app2.test_client(), links2.valid).status_code == 200
+    assert exchange_link(app2.test_client(), links2["album"].valid).status_code == 200
 
 
 def test_demo_cookie_is_not_secure_so_plain_http_localhost_works(tmp_path):
     app, links = cli.build_demo(tmp_path / ".demo")
-    assert "Secure" not in exchange_link(app.test_client(), links.valid).headers["Set-Cookie"]
+    assert "Secure" not in exchange_link(app.test_client(), links["album"].valid).headers["Set-Cookie"]
 
 
 def test_link_for_other_counters(tmp_path):
     app, _ = cli.build_demo(tmp_path / ".demo")
-    url = cli.sample_link("demo", UID, 9)
-    assert f"cmac={sample_cmac(UID, 9)}" in url and "ctr=9" in url
+    url = cli.sample_link("album", ALBUM_UID, 9)
+    assert f"cmac={sample_cmac(ALBUM_UID, 9)}" in url and "ctr=9" in url
     assert exchange_link(app.test_client(), url).status_code == 200
+
+
+def test_link_command_prints_a_link_for_the_chosen_gate(capsys):
+    assert cli.main(["link", "--gate", "postcard", "--counter", "3", "--port", "8123"]) == 0
+    out = capsys.readouterr().out.strip()
+    assert (
+        out.startswith("http://127.0.0.1:8123/g/postcard?")
+        and f"uid={POSTCARD_UID}" in out
+        and "ctr=3" in out
+    )
+    assert cli.main(["link"]) == 0
+    assert "/g/album?" in capsys.readouterr().out
+
+
+def test_demo_command_prints_a_valid_and_an_altered_link_for_each_gate(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr("flask.Flask.run", lambda self, **kw: None)  # print the banner, do not serve
+    assert cli.main(["demo", "--workdir", str(tmp_path / ".demo"), "--port", "8124"]) == 0
+    out = capsys.readouterr().out
+    for gate in ("album", "postcard"):
+        assert out.count(f"http://127.0.0.1:8124/g/{gate}?") == 2, out
+    assert "NOT FOR PRODUCTION" in out
 
 
 def test_serve_without_config_exits_2_with_a_message(capsys, monkeypatch):
@@ -86,7 +141,5 @@ def test_bad_usage_exits_nonzero(argv, capsys):
 
 
 def test_access_log_is_silenced_so_tap_urls_are_not_logged():
-    import logging
-
     cli.quiet_access_log()
     assert logging.getLogger("werkzeug").level >= logging.WARNING

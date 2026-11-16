@@ -78,4 +78,10 @@ sequenceDiagram
     Note right of Morpheus: "code review (phase 6):<br/>APPROVED. 140-line<br/>script, one state<br/>machine, session-first<br/>boot means a visitor<br/>holding a session never<br/>burns a cou…"
     Trin->>Switch: "uat"
     Note right of Trin: "Phase 6 UAT (Trin-style,<br/>self-run, not<br/>independent): STORY-<br/>TTO-9 AC1-8 and STORY-<br/>TTO-12 AC1-4 proven in<br/>real Chromium by 23 e2e<br/>tests (stat…"
+    Trin->>Switch: "uat"
+    Note right of Trin: "Phase 7 UAT (Trin-style,<br/>self-run, not<br/>independent): STORY-<br/>TTO-13 AC1-2 + STORY-<br/>TTO-10 AC3: make demo<br/>serves 2 gates/2 themes<br/>with valid+al…"
+    Switch->>Morpheus: "review"
+    Note right of Switch: "security gate (phase 7):<br/>PASS. Theme tests reject<br/>@import, foreign URLs,<br/>parent paths, missing<br/>files, theme assets<br/>static types only, demo…"
+    Morpheus->>Tank: "review"
+    Note right of Morpheus: "code review (phase 7):<br/>APPROVED. Theme guide<br/>checked against code by<br/>tests (hooks, states,<br/>properties) so it cannot<br/>drift silently. Sprint…"
 ```

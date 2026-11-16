@@ -66,10 +66,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 7: Two themes and the theme guide (STORY-TTO-13, STORY-TTO-10 AC 3)
 *Phase goal: `make demo` shows two differently themed gates, and `docs/THEMES.md` documents the hooks and states.*
-- [ ] **Task 7.1:** Tests first, then a `keepsake` example theme (CSS plus images), a second demo gate and tag, demo output with two valid and two altered links, `docs/THEMES.md` listing every hook, state and custom property. (*Owner: Neo | Level: L2 — content and docs on a proven contract | Trace: STORY-TTO-13 AC 1, 2; STORY-TTO-10 AC 3 | Verification: `bobp make test && bobp make test-e2e && bobp make lint`*)
-- [ ] **Task 7.2:** UAT of the demo in Chromium with screenshots of each state for both themes. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-13 | Verification: UAT verdict and screenshot paths in `agents/CHAT.md`*)
-- [ ] **Task 7.3:** Security review: theme image and font sources, demo secrets. (*Owner: Switch | Level: L1 | Trace: design-gate threat model | Verification: `security gate (phase 7): ...` in `agents/CHAT.md`*)
-- [ ] **Task 7.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: STORY-TTO-13 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 7.1:** Tests first, then a `keepsake` example theme (CSS plus images), a second demo gate and tag, demo output with two valid and two altered links, `docs/THEMES.md` listing every hook, state and custom property. (*Owner: Neo | Level: L2 — content and docs on a proven contract | Trace: STORY-TTO-13 AC 1, 2; STORY-TTO-10 AC 3 | Verification: `bobp make test && bobp make test-e2e && bobp make lint`*)
+- [x] **Task 7.2:** UAT of the demo in Chromium with screenshots of each state for both themes. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-13 | Verification: UAT verdict and screenshot paths in `agents/CHAT.md`*)
+- [x] **Task 7.3:** Security review: theme image and font sources, demo secrets. (*Owner: Switch | Level: L1 | Trace: design-gate threat model | Verification: `security gate (phase 7): ...` in `agents/CHAT.md`*)
+- [x] **Task 7.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: STORY-TTO-13 | Verification: result in `agents/CHAT.md`*)
 
 ---
 

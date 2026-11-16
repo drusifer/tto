@@ -1,0 +1,87 @@
+/* keepsake: a warm paper-and-wax-seal theme. Everything it loads sits in this folder. */
+
+:root {
+  --tto-bg: #efe3cf;
+  --tto-ink: #4a3426;
+  --tto-fail-color: #a3201c;
+  --tto-fade: 1.4s;
+  --tto-open: 0.8s;
+  --tto-focus: #7a4b12;
+}
+
+body { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; }
+
+/* the scene: paper texture that goes from gray to warm color */
+.gate-scene {
+  background: var(--tto-bg) url("paper.svg") repeat;
+  gap: 2rem;
+}
+
+/* the tile: a card that sits a little crooked until it is unlocked */
+.gate-tile {
+  width: min(78vw, 24rem);
+  aspect-ratio: 3 / 2;
+  background: #fff8ea url("card.svg") center / cover no-repeat;
+  border: 1px solid #d9c6a3;
+  border-radius: 0.25rem;
+  box-shadow: 0 1rem 2rem rgb(74 52 38 / 0.25);
+  transform: rotate(-2.5deg);
+  transition: transform var(--tto-open) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html[data-state="active"] .gate-tile { transform: rotate(0deg) translateY(-0.4rem); }
+html[data-state="opening"] .gate-tile { transform: rotate(0deg) scale(1.25); }
+
+/* the open target: a wax seal */
+.gate-target {
+  width: 6.5rem;
+  height: 6.5rem;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d9534f, #8e1c19 70%);
+  color: #fff3e0;
+  font-family: inherit;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 0.4rem 0.9rem rgb(74 52 38 / 0.4), inset 0 0 0 0.3rem rgb(255 255 255 / 0.12);
+}
+
+.gate-target[aria-disabled="true"] { opacity: 0.55; }
+html[data-state="active"] .gate-target { animation: seal-pulse 2s ease-in-out infinite; }
+html[data-state="opening"] .gate-target { transform: scale(0.6); opacity: 0; }
+
+@keyframes seal-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-state="active"] .gate-target { animation: none; }
+}
+
+/* title and status */
+.gate-title { font-size: 1.9rem; font-weight: normal; letter-spacing: 0.02em; text-shadow: 0 1px 0 rgb(255 255 255 / 0.6); }
+.gate-status { font-style: italic; }
+
+/* the gift sits on the same paper */
+.gate-content { background: #fff8ea; }
+html[data-state="open"] .gate-content { box-shadow: inset 0 0 4rem rgb(74 52 38 / 0.12); }
+
+/* the other states, so this theme shows everything a theme can reach */
+html[data-state="inactive"] .gate-status { opacity: 0.8; }
+html[data-state="validating"] .gate-tile { transform: rotate(-1deg); }
+html[data-state="validating"] .gate-target { opacity: 0.35; }
+html[data-state="unavailable"] .gate-status { color: #7a4b12; font-weight: bold; }
+html[data-state="failed"] .gate-tile { animation: tile-shake 0.5s ease; }
+
+@keyframes tile-shake {
+  0%, 100% { transform: rotate(-2.5deg) translateX(0); }
+  25% { transform: rotate(-2.5deg) translateX(-0.5rem); }
+  75% { transform: rotate(-2.5deg) translateX(0.5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-state="failed"] .gate-tile { animation: none; }
+}

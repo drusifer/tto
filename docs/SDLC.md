@@ -45,7 +45,7 @@ The Makefile is the contributor entry point; recipes call native tools. Agents r
 | `format` | `ruff check --fix` + `ruff format` on `src tests e2e` | |
 | `build` | `uv build` | sdist + wheel into `dist/` |
 | `run` | `python -m tto serve $(ARGS)` | dev server; reads `TTO_*` env (see `docs/sprints/USER_STORIES_SPRINT1.md` §5); production uses `gunicorn "tto.app:create_app()"` |
-| `demo` | `python -m tto demo $(ARGS)` | sample gate + dev stand-in checker, loopback only; prints a sample tap link |
+| `demo` | `python -m tto demo $(ARGS)` | two sample gates (plain and keepsake themes) + dev stand-in checker, loopback only; prints a valid and an altered tap link per gate |
 | `clean` | removes `dist/ build/ .demo/` and caches | keeps the environment |
 | `distclean` | `clean` + removes `.venv/` | |
 | `install-hooks` | `git config core.hooksPath .githooks` | enables the gitleaks pre-commit hook; run once per clone |
