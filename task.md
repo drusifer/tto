@@ -4,7 +4,7 @@
 *   **Tier**: Tier 1 (Major)
 *   **Branch**: `sprint/2-gate-pages`
 *   **Stories / architecture**: `docs/sprints/USER_STORIES_SPRINT2.md` (STORY-TTO-7..13, Sprint 2 Architecture)
-*   **Status**: Approved — Morpheus Step 3a (2026-11-11); owner go-ahead 2026-11-12
+*   **Status**: Complete (2026-11-16). All phases and close-out done; awaiting the owner's merge. Final gates: 324 unit tests, 30 browser tests, lint, security scan.
 *   **Owner decisions (2026-11-12)**: (1) Playwright and Chromium for e2e tests are approved. (2) Owner merges Sprint 1 to `main` first; Sprint 2 is rebased onto `main` before Phase 1. (3) Gate content needs its own JavaScript, so if spike S1 shows the strict sandbox breaks content assets, `allow-scripts allow-same-origin` is pre-approved (sole-author trust model; record in the ADR); try the strict mode first. (4) Full scope, Phases 0–7.
 
 ### Task complexity levels
@@ -75,8 +75,8 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ## Stage 3: Sprint Closeout
 
-- [ ] **Task C.1:** SDLC conformance check. (*Owner: Tank | Level: L1 | Trace: N/A — closeout | Verification: `bobp make distclean && bobp make install && bobp make install-browser && bobp make test && bobp make test-e2e && bobp make lint && bobp make security-scan`*)
-- [ ] **Task C.2:** Document grooming: ADR-0004, ADR-0005, ADR-0002 amendment into `docs/DECISIONS.md`, lessons, chat report. (*Owner: Oracle | Level: L2 | Trace: N/A — closeout | Verification: `bobp chat-report --moniker SPRINT_2 --summary "..."`*)
-- [ ] **Task C.3:** Usability test of the real pages in a browser, both themes, all states. (*Owner: Smith | Level: L2 | Trace: STORY-TTO-9, 12, 13 | Verification: Smith verdict and evidence in `agents/CHAT.md`*)
-- [ ] **Task C.4:** Retrospective and backlog. (*Owner: Mouse | Level: L1 | Trace: N/A — closeout | Verification: retros posted in `agents/CHAT.md`*)
-- [ ] **Task C.5:** Launch decision. (*Owner: Cypher | Level: L1 | Trace: N/A — release decision | Verification: decision in `agents/CHAT.md`*)
+- [x] **Task C.1:** SDLC conformance check. (*Owner: Tank | Level: L1 | Trace: N/A — closeout | Verification: `bobp make distclean && bobp make install && bobp make install-browser && bobp make test && bobp make test-e2e && bobp make lint && bobp make security-scan`*)
+- [x] **Task C.2:** Document grooming: ADR-0004, ADR-0005, ADR-0002 amendment into `docs/DECISIONS.md`, lessons, chat report. (*Owner: Oracle | Level: L2 | Trace: N/A — closeout | Verification: `bobp chat-report --moniker SPRINT_2 --summary "..."`*)
+- [x] **Task C.3:** Usability test of the real pages in a browser, both themes, all states. (*Owner: Smith | Level: L2 | Trace: STORY-TTO-9, 12, 13 | Verification: Smith verdict and evidence in `agents/CHAT.md`*)
+- [x] **Task C.4:** Retrospective and backlog. (*Owner: Mouse | Level: L1 | Trace: N/A — closeout | Verification: retros posted in `agents/CHAT.md`*)
+- [x] **Task C.5:** Launch decision. (*Owner: Cypher | Level: L1 | Trace: N/A — release decision | Verification: decision in `agents/CHAT.md`*)

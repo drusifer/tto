@@ -124,7 +124,11 @@ None — everything runs locally. Deployment (container image, k3s manifests bes
 - `pip-audit --no-deps` runs without hash-pinning (uv export uses `--no-hashes`); accepted because the audit input is the committed lockfile.
 - Container build and deploy targets do not exist yet.
 - JavaScript has no linter or formatter; correctness rests on the e2e tests. The Chromium download is not hash-pinned by us (Playwright pins its own browser build per release); `pip-audit` does not cover it.
-- `make test-e2e` was only run on this one machine (aarch64 Linux, headless).
+- `make test-e2e` was only run on this one machine (aarch64 Linux, headless), in Chromium only; Firefox and Safari are untested (the sandboxed-frame cookie behavior in particular, finding S1).
+- `e2e/` and `spikes/` import `werkzeug` directly; it is declared only transitively through Flask. Acceptable while Flask pins it; declare it if Flask ever stops depending on it.
+- 2026-11-16: an agent fast-forwarded local `main` to `sprint/1-tap-to-open` (`git merge --ff-only`, nothing pushed) because the owner asked it to ("you do it please"). Section 6 reserves merges to the user; this was an explicit, one-off instruction and is recorded here.
+- Agents edited several files with `sed -i` or a one-off script during Sprint 2, against `AGENTS.md` rule 11 (Edit/Write tools only); caught in review, no content was lost.
+- The demo (`make demo`) reads sample content from the repo's `demo/` folder, so it runs from a checkout, not from an installed wheel.
 - The pre-commit hook was proven once by staging a fake key (commit refused, exit 1).
 - Unverified: behaviour on a machine without network access (`make install` needs it), and Python 3.13 download by uv on a host with no 3.13 (tested on a host that has it).
 
@@ -141,7 +145,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `git diff main...HEAD -- pyproject.toml uv.lock` is explained by the sprint's tasks, and the two version strings in section 7 match.
 
 ---
-*Last verified: 2026-11-16 against Sprint 2 Phase 0 (branch sprint/2-gate-pages): `make test` (196), `make lint`, `make install-browser`, `make test-e2e` (1) run; by Tank.*
+*Last verified: 2026-11-16 against Sprint 2 close (branch sprint/2-gate-pages): `make distclean && make install && make install-browser && make test` (324) `&& make test-e2e` (28) `&& make lint && make security-scan` all pass; versions equal (0.1.0); by Tank.*
 
 <!-- RUBRIC-START -->
 ## Check — SDLC

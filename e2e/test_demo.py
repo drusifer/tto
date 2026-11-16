@@ -92,6 +92,37 @@ def test_an_altered_demo_link_fails_with_its_own_text_then_resets(demo, page, ga
     state(page, "inactive")
 
 
+@pytest.mark.parametrize("gate", list(GATES))
+def test_the_page_fits_a_phone_screen_in_every_state(demo, new_context, gate):
+    base, links = demo
+    page = new_context(viewport={"width": 360, "height": 640}, has_touch=True, is_mobile=True)
+
+    def fits():
+        overflow = page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        assert overflow <= 0, f"horizontal scroll of {overflow}px"
+        box = page.locator(".gate-target").bounding_box()
+        assert box and box["x"] >= 0 and box["x"] + box["width"] <= 360 and box["y"] + box["height"] <= 640
+
+    page.goto(f"{base}/g/{gate}")
+    state(page, "inactive")
+    fits()
+    shot(page, gate, "5-phone-start")
+    page.goto(base + links[gate].valid)
+    state(page, "active")
+    fits()
+    page.wait_for_function(
+        "() => getComputedStyle(document.querySelector('.gate-scene')).filter === 'grayscale(0)'",
+        timeout=6000,
+    )
+    shot(page, gate, "6-phone-active")
+    page.locator(".gate-target").tap(force=True)
+    state(page, "open")
+    expect(page.frame_locator(".gate-frame").locator("h1")).to_be_visible()
+    shot(page, gate, "7-phone-open")
+
+
 def test_the_two_themes_really_look_different(demo, page):
     base, _ = demo
     seen = {}

@@ -9,7 +9,7 @@
 
 **Options.** (1) Keep tap parameters on every request. (2) Server-side session table. (3) Signed, stateless cookie scoped to one gate.
 
-**Decision.** Option 3: after a valid, fresh tap, set `tto_<gate>` = base64url(`{v,g,iat,exp}`) + HMAC-SHA256 under a server secret; `HttpOnly; Secure; SameSite=Lax; Path=/g/<gate>`. The cookie holds no uid and no label. The replay guard and its grace window stay, so an NFC reader or link-preview bot that opens the URL twice does not lock the human out.
+**Decision.** Option 3: after a valid, fresh tap, set `tto_<gate>` = base64url(`{v,g,iat,exp}`) + HMAC-SHA256 under a server secret; `HttpOnly; Secure; SameSite=Lax; Path=/g/<gate>`. The cookie holds no uid and no label. The replay guard and its grace window stay, so an NFC reader or link-preview bot that opens the URL twice does not lock the human out. *(Amended Sprint 2: the grace window was removed and the cookie is now issued by `POST api/exchange`, not by a GET of the tap URL: see ADR-0005. The sandbox-and-same-origin consequence below is revisited in ADR-0004.)*
 
 **Consequences.** Good: multi-page content works, tap params leave the URL, no session store. Bad: a stolen cookie works until expiry and cannot be revoked per session (accepted for the possession model; a per-gate epoch claim is the planned fix). Rotating `TTO_SESSION_SECRET` logs everyone out. Gate HTML runs same-origin with every other gate, so a hostile gate owner could script against a gate the visitor also holds a session for; acceptable while one owner controls all content (revisit with CSP or per-gate hosts).
 
@@ -24,6 +24,8 @@
 
 **Consequences.** Simple and reviewable; no admin surface to defend. No hot reload and no tooling for provisioning yet (backlog).
 
+**Amendment (Sprint 2, 2026-11-16).** Tags now live inside their gate (`gates.<name>.tags`, a map of quoted uid to optional label) instead of a separate top-level `tags:` section, which is rejected with a hint. A tag may appear under only one gate (a startup error naming both gates). Each gate may also set `title` (up to 120 characters), `fail_text` (up to 200) and `theme` (default `plain`, a folder with `theme.css` found in `TTO_THEMES_DIR` then the packaged themes). Unknown keys are errors so typos do not pass silently. `TTO_GRACE_SECONDS` is removed and setting it is an error, not an ignored value.
+
 ## ADR-0003: One uniform refusal for every tap and session failure
 
 *   **Status**: Accepted (Sprint 1, 2026-11-11)
@@ -32,3 +34,31 @@
 **Decision.** Bad CMAC, replay, unregistered tag, wrong gate, unknown gate, malformed tap, and missing/forged/expired/foreign session all return the same 401 page ("Tap your keepsake to open this"), byte for byte. Only validator or replay-store trouble returns a distinct 503 ("Please try again shortly"), and it records nothing so the tap is not burnt. Reasons go to the log with the uid masked and never the cmac or cookie. A missing file behind a valid session is a plain 404.
 
 **Consequences.** An attacker learns nothing from the response. A legitimate visitor with a stale link gets one friendly instruction instead of a diagnosis. Support has to read logs.
+
+**Amendment (Sprint 2).** The uniform refusal is now the JSON `401 {"ok":false}` from `POST api/exchange` (identical for bad CMAC, replay, wrong or unregistered tag, and every malformed, oversize or non-JSON request) and an empty-body `401` from `/content/`. Validator or replay-store trouble stays a distinct `503 {"ok":false,"retry":true}` that records nothing.
+
+## ADR-0004: One public gate page and one CSS file per theme; sandboxed content frame with `allow-same-origin`
+
+*   **Status**: Accepted (Sprint 2, 2026-11-16)
+*   **Related**: STORY-TTO-9, 10, 11, 12, 13; `docs/THEMES.md`; `docs/findings/FINDING_S1_sandbox_cookies.md`
+
+**Context.** The owner wants every gate to behave the same (grayscale until a valid tap, color and an active target after, press to open, red fading text on a bad tap) and wants gates to be easy to restyle without guessing every option.
+
+**Options.** (1) Per-gate HTML pages. (2) One page with a growing set of theme options in config. (3) One fixed page, a documented hook-and-state contract, and a theme that is one CSS file in a folder.
+
+**Decision.** Option 3. `GET /g/<gate>` serves the same HTML shell to every visitor (only the owner's escaped title and failure text, theme name and gate name vary). `gate.js` is one state machine (`inactive`, `validating`, `active`, `opening`, `open`, `failed`, `unavailable`) written to `html[data-state]`; `base.css` gives the behavior and a theme's `theme.css` restyles it. The shell has a strict CSP (no inline script or style, same-origin sources only), so a theme cannot run script or load another site's files. `docs/THEMES.md` lists every hook, state and custom property, and tests keep it in step with the code.
+
+The gated content shows in an iframe loaded only after the visitor presses Open. Spike S1 showed that a sandbox without `allow-same-origin` loses the `SameSite=Lax` session cookie for every request the frame makes after its own document, so images, stylesheets and links fail. The frame therefore uses `sandbox="allow-scripts allow-same-origin allow-popups"` (owner pre-approved 2026-11-12, because gate content needs JavaScript), and content responses carry `Content-Security-Policy: frame-ancestors 'self'` so only tto's own page can frame them.
+
+**Consequences.** Good: one page to test and secure; themes are small, reviewable and cannot execute code; the guide cannot drift from the code. Bad: with `allow-scripts allow-same-origin` the content runs as tto's origin, can read the shell, call the API and remove its own sandbox, and a script in one gate's content could fetch another gate's content if the visitor holds both sessions. Accepted only while one owner writes all gate content; browsers log a warning about this combination. Revisit with per-gate hosts if that ever changes (backlog). The page needs JavaScript. A theme can still point a stylesheet at any same-origin URL.
+
+## ADR-0005: A tap is exchanged once, with a strictly increasing counter and no grace window
+
+*   **Status**: Accepted (Sprint 2, 2026-11-16)
+*   **Related**: STORY-TTO-8; ADR-0001, ADR-0003; gsworks ADR-0006
+
+**Context.** Sprint 1 made the tap URL itself check the tag and set the cookie, and let the same counter be reused for 10 minutes so reloads and NFC double-opens worked. The session cookie already covers reloads, so the grace only widened the replay window. The owner asked that a counter be usable once and traded for a regular session (a signed cookie).
+
+**Decision.** The tap URL is a static page. Its script sends `{uid, ctr, cmac}` to `POST /g/<gate>/api/exchange` (JSON only, 1 KB cap), which checks in order: well-formed, tag registered to this gate, CMAC valid at the tag-validator (tto never holds keys), counter strictly greater than any seen for that tag (atomic SQLite `BEGIN IMMEDIATE`), then sets the gate-scoped cookie. The counter is recorded only after a valid CMAC, so a forged tap cannot burn a real one; a 503 records nothing. A visitor who already holds a valid session never sends the tap (`GET api/session` first), so reloading or re-opening an old link costs no counter. The tap parameters are removed from the address bar after a 200 or 401 and kept after a 503 so a reload can retry.
+
+**Consequences.** A copied or replayed link opens nothing and a lost response costs one more tap. A script-running link scanner could use a counter before the person does (they tap again). CMAC validation stays at the validator; counter tracking there is a backlog item that would let tto drop its own table.
