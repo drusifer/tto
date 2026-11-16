@@ -1,8 +1,8 @@
 """Flask app: a tap is traded once at POST /g/<gate>/api/exchange for a signed session cookie.
 
-Flow and failure behaviour: docs/sprints/USER_STORIES_SPRINT1.md (Sprint 1 Architecture) and
-ADR-0001/0003. Every tap or session failure shows the same refusal page, so a visitor cannot
-learn which check failed; the reason goes only to the log, with the uid masked.
+Flow and failure behaviour: docs/sprints/USER_STORIES_SPRINT2.md (Sprint 2 Architecture) and
+ADR-0001/0003. Every tap or session failure is the same refusal, so a visitor cannot learn
+which check failed; the reason goes only to the log, with the uid masked.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import logging
 import os
 from typing import Protocol
 
-from flask import Flask, Response, current_app, jsonify, redirect, request, send_file
+from flask import Flask, Response, current_app, jsonify, request, send_file
 
 from . import session
 from .config import Gate, Registry, Settings, load_registry, load_settings
@@ -23,40 +23,24 @@ from .validator import TagValidatorClient, Validator
 
 log = logging.getLogger("tto")
 
-_PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>{title}</title>
-<style>
-body{{margin:0;min-height:100vh;display:grid;place-items:center;font:18px/1.5 system-ui,sans-serif;
-background:#f6f3ec;color:#2b2b2b}}
-main{{max-width:28rem;padding:2rem;text-align:center}}
-h1{{font-size:1.4rem;margin:0 0 .5rem}}
-@media (prefers-color-scheme:dark){{body{{background:#1c1b19;color:#ecebe6}}}}
-</style></head>
-<body><main><h1>{heading}</h1><p>{detail}</p></main></body></html>
-"""
+# Plain on purpose: error pages carry a locked-down CSP, so they cannot hold inline styles or scripts.
+_NOT_FOUND = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+    "<title>Not found</title></head><body><h1>Not found</h1><p>There is nothing at this address.</p>"
+    "</body></html>"
+)
+
+# Content-Security-Policy per response class (set in harden() unless a route already chose one).
+_CSP_LOCKED = "default-src 'none'; frame-ancestors 'none'"  # API, errors, health
+_CSP_CONTENT = "frame-ancestors 'self'"  # gated content: only tto's own gate page may frame it
 
 
 class Replay(Protocol):
     def accept(self, uid: str, counter: int) -> bool: ...
 
 
-def _page(status: int, title: str, heading: str, detail: str) -> Response:
-    return Response(_PAGE.format(title=title, heading=heading, detail=detail), status, mimetype="text/html")
-
-
-def _refusal() -> Response:
-    return _page(401, "Tap to open", "Tap your keepsake to open this", "Hold your phone to the tag again.")
-
-
-def _unavailable() -> Response:
-    return _page(503, "Please wait", "Please try again shortly", "We could not check the tag just now.")
-
-
 def _not_found() -> Response:
-    return _page(404, "Not found", "Not found", "There is nothing at this address.")
+    return Response(_NOT_FOUND, 404, mimetype="text/html")
 
 
 def _has_session(gate: Gate) -> bool:
@@ -142,13 +126,15 @@ def _exchange(gate: Gate) -> Response:
     return response
 
 
-def _serve(gate: Gate, rel: str) -> Response:
+def _content(gate: Gate, rel: str) -> Response:
+    """The gate's own files: only with a valid session for this gate, only inside the gate's folder."""
     if not _has_session(gate):
-        return _refusal()
-    target = resolve(gate.root, rel)
-    if target is None:
-        return _not_found()
-    return send_file(target, conditional=True)
+        response = Response("", 401)
+    else:
+        target = resolve(gate.root, rel)
+        response = _not_found() if target is None else send_file(target, conditional=True)
+    response.headers["Content-Security-Policy"] = _CSP_CONTENT
+    return response
 
 
 def _gate_or_none(name: str) -> Gate | None:
@@ -191,19 +177,6 @@ def create_app(
     def healthz():
         return jsonify(status="ok")
 
-    # Two explicit rules: strict_slashes=False would turn a POST to the slashless form into a 404, not a 405.
-    @app.get("/g/<gate_name>")
-    @app.get("/g/<gate_name>/")
-    def gate_root(gate_name: str):
-        gate = _gate_or_none(gate_name)
-        if gate is None:
-            return _refusal()
-        if not _has_session(gate):
-            return _refusal()
-        if not request.path.endswith("/"):
-            return redirect(f"/g/{gate.name}/", code=303)
-        return _serve(gate, "")
-
     @app.post("/g/<gate_name>/api/exchange")
     def api_exchange(gate_name: str):
         gate = _gate_or_none(gate_name)
@@ -218,12 +191,13 @@ def create_app(
             return _not_found()
         return jsonify(active=_has_session(gate))
 
-    @app.get("/g/<gate_name>/<path:rel>")
-    def gate_file(gate_name: str, rel: str):
+    @app.get("/g/<gate_name>/content/")
+    @app.get("/g/<gate_name>/content/<path:rel>")
+    def gate_content(gate_name: str, rel: str = ""):
         gate = _gate_or_none(gate_name)
         if gate is None:
-            return _refusal()
-        return _serve(gate, rel)
+            return _not_found()
+        return _content(gate, rel)
 
     @app.errorhandler(404)
     def not_found(_exc):
@@ -234,6 +208,7 @@ def create_app(
         response.headers["Cache-Control"] = "private, no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers.setdefault("Content-Security-Policy", _CSP_LOCKED)
         return response
 
     return app

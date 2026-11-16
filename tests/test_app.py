@@ -112,14 +112,14 @@ def test_second_tag_on_same_gate_opens_same_gate(world):
     app, *_ = world
     c = app.test_client()
     open_session(c, uid=UID2)
-    assert c.get("/g/album/").data == b"<h1>Album</h1>"
+    assert c.get("/g/album/content/").data == b"<h1>Album</h1>"
 
 
 def test_each_tag_opens_its_own_gate(world):
     app, *_ = world
     c = app.test_client()
     open_session(c, gate="other", uid=UID_OTHER)
-    assert c.get("/g/other/").data == b"<h1>Other</h1>"
+    assert c.get("/g/other/content/").data == b"<h1>Other</h1>"
 
 
 # ---- exchange: single use ------------------------------------------------------------------
@@ -259,8 +259,9 @@ def test_extra_keys_do_not_matter_but_the_three_are_required(world):
 def test_the_old_get_tap_link_no_longer_opens_anything(world):
     app, validator, *_ = world
     c = app.test_client()
-    r = c.get(f"/g/album?uid={UID}&ctr=1&cmac={CMAC}")
-    assert r.status_code == 401 and cookie_for(c) is None and validator.calls == []
+    c.get(f"/g/album?uid={UID}&ctr=1&cmac={CMAC}")
+    assert cookie_for(c) is None and validator.calls == []
+    assert c.get("/g/album/content/").status_code == 401
 
 
 # ---- exchange: service trouble -------------------------------------------------------------
@@ -305,8 +306,7 @@ def test_unknown_gate_is_404_for_the_api(world):
 def test_exchange_only_accepts_post_and_session_only_get(world):
     app, *_ = world
     c = app.test_client()
-    # Until Phase 4 moves content under /content/, a GET falls through to the (session-gated) content route.
-    assert c.get("/g/album/api/exchange").status_code in (401, 405)
+    assert c.get("/g/album/api/exchange").status_code == 405
     assert c.put("/g/album/api/exchange", json={}).status_code == 405
     assert c.post("/g/album/api/session").status_code == 405
 
@@ -343,78 +343,79 @@ def test_forged_expired_and_foreign_cookies_are_not_active(world):
     assert c.get("/g/album/api/session").json == {"active": False}
 
 
-# ---- content (Phase 4 moves this under /content/) --------------------------------------------
+# ---- gated content: /g/<gate>/content/ -----------------------------------------------------
 
 
-def test_refusals_for_content_are_identical_without_a_session(world):
+def test_no_session_means_401_with_an_empty_body(world):
     app, *_ = world
     c = app.test_client()
-    bodies = {
-        c.get("/g/album").data,
-        c.get("/g/nosuchgate/").data,
-        c.get("/g/album/photo.txt").data,
-    }
-    assert len(bodies) == 1 and REFUSAL in bodies.pop()
+    for path in ("/g/album/content/", "/g/album/content/photo.txt", "/g/album/content/nope.txt"):
+        r = c.get(path)
+        assert r.status_code == 401 and r.data == b"", path
 
 
 def test_session_lets_visitor_browse_and_reload(world):
     app, *_ = world
     c = app.test_client()
     open_session(c)
-    assert c.get("/g/album/").data == b"<h1>Album</h1>"
-    assert c.get("/g/album/").data == b"<h1>Album</h1>"
-    assert c.get("/g/album/photo.txt").data == b"photo"
-    assert c.get("/g/album/sub/").data == b"sub"
-    r = c.get("/g/album")  # no slash, valid session
-    assert r.status_code == 303 and r.headers["Location"] == "/g/album/"
+    assert c.get("/g/album/content/").data == b"<h1>Album</h1>"
+    assert c.get("/g/album/content/").data == b"<h1>Album</h1>"  # reload: no second tap needed
+    assert c.get("/g/album/content/photo.txt").data == b"photo"
+    assert c.get("/g/album/content/sub/").data == b"sub"
 
 
 def test_session_for_one_gate_does_not_open_another(world):
     app, *_ = world
     c = app.test_client()
     open_session(c)
-    r = c.get("/g/other/")
-    assert r.status_code == 401 and REFUSAL in r.data
+    r = c.get("/g/other/content/")
+    assert r.status_code == 401 and r.data == b""
+
+
+def test_unknown_gate_content_is_404(world):
+    app, *_ = world
+    assert app.test_client().get("/g/nosuchgate/content/").status_code == 404
 
 
 def test_forged_cookie_for_other_gate_is_refused(world):
     app, *_ = world
     c = app.test_client()
     c.set_cookie("tto_other", session.issue(SECRET, "album", 3600), path="/g/other")
-    assert c.get("/g/other/").status_code == 401
+    assert c.get("/g/other/content/").status_code == 401
 
 
 def test_cookie_signed_with_another_secret_refused(world):
     app, *_ = world
     c = app.test_client()
     c.set_cookie("tto_album", session.issue("z" * 40, "album", 3600), path="/g/album")
-    assert c.get("/g/album/").status_code == 401
+    assert c.get("/g/album/content/").status_code == 401
 
 
 def test_expired_session_needs_a_new_tap(world):
     app, *_ = world
     c = app.test_client()
     c.set_cookie("tto_album", session.issue(SECRET, "album", 60, now=1.0), path="/g/album")
-    assert c.get("/g/album/").status_code == 401
+    assert c.get("/g/album/content/").status_code == 401
 
 
 def test_missing_file_with_session_is_plain_404(world):
     app, *_ = world
     c = app.test_client()
     open_session(c)
-    r = c.get("/g/album/nope.txt")
-    assert r.status_code == 404 and REFUSAL not in r.data
+    r = c.get("/g/album/content/nope.txt")
+    assert r.status_code == 404 and b"Not found" in r.data
 
 
 @pytest.mark.parametrize(
     "path",
     [
-        "/g/album/../secret.txt",
-        "/g/album/%2e%2e/secret.txt",
-        "/g/album/..%2fsecret.txt",
-        "/g/album/%252e%252e/secret.txt",
-        "/g/album/.hidden",
-        "/g/album//etc/passwd",
+        "/g/album/content/../secret.txt",
+        "/g/album/content/%2e%2e/secret.txt",
+        "/g/album/content/..%2fsecret.txt",
+        "/g/album/content/%252e%252e/secret.txt",
+        "/g/album/content/.hidden",
+        "/g/album/content//etc/passwd",
+        "/g/album/content/sub/../../secret.txt",
     ],
 )
 def test_traversal_and_hidden_files_are_not_served(world, path):
@@ -431,7 +432,7 @@ def test_symlink_out_of_gate_is_not_served(world):
     os.symlink(tmp / "secret.txt", tmp / "album" / "leak.txt")
     c = app.test_client()
     open_session(c)
-    r = c.get("/g/album/leak.txt")
+    r = c.get("/g/album/content/leak.txt")
     assert r.status_code == 404 and b"top secret" not in r.data
 
 
@@ -440,7 +441,41 @@ def test_directory_without_index_is_not_listed(world):
     (tmp / "album" / "bare").mkdir()
     c = app.test_client()
     open_session(c)
-    assert c.get("/g/album/bare/").status_code == 404
+    assert c.get("/g/album/content/bare/").status_code == 404
+
+
+def test_content_without_trailing_slash_redirects_to_it(world):
+    app, *_ = world
+    c = app.test_client()
+    open_session(c)
+    r = c.get("/g/album/content")
+    assert r.status_code in (301, 308) and r.headers["Location"].endswith("/g/album/content/")
+
+
+def test_the_old_content_paths_are_gone(world):
+    app, *_ = world
+    c = app.test_client()
+    open_session(c)
+    assert c.get("/g/album/photo.txt").status_code == 404
+    assert c.get("/g/album/sub/").status_code == 404
+
+
+def test_content_may_be_framed_only_by_tto_itself(world):
+    app, *_ = world
+    c = app.test_client()
+    open_session(c)
+    for path in ("/g/album/content/", "/g/album/content/photo.txt", "/g/album/content/nope"):
+        assert c.get(path).headers["Content-Security-Policy"] == "frame-ancestors 'self'", path
+    # Even the refusal must not be framable from elsewhere.
+    assert c.get("/g/other/content/").headers["Content-Security-Policy"] == "frame-ancestors 'self'"
+
+
+def test_content_requests_cannot_change_state(world):
+    app, *_ = world
+    c = app.test_client()
+    open_session(c)
+    for method in (c.post, c.put, c.delete, c.patch):
+        assert method("/g/album/content/").status_code == 405
 
 
 # ---- headers, logging ----------------------------------------------------------------------
@@ -453,11 +488,12 @@ def test_every_response_is_not_cacheable_and_carries_hardening_headers(world):
         exchange(c),
         exchange(c, cmac=BAD_CMAC),
         c.get("/g/album/api/session"),
-        c.get("/g/album/"),
-        c.get("/g/album/photo.txt"),
-        c.get("/g/album/nope"),
-        c.get("/g/nosuchgate/"),
+        c.get("/g/album/content/"),
+        c.get("/g/album/content/photo.txt"),
+        c.get("/g/album/content/nope"),
+        c.get("/g/nosuchgate/content/"),
         c.get("/g/nosuchgate/api/session"),
+        c.get("/g/album/photo.txt"),  # not a route at all
     ]
     for r in responses:
         assert r.headers["Cache-Control"] == "private, no-store"
@@ -465,17 +501,28 @@ def test_every_response_is_not_cacheable_and_carries_hardening_headers(world):
         assert r.headers["Referrer-Policy"] == "no-referrer"
 
 
+def test_api_and_error_responses_carry_a_locked_down_csp(world):
+    app, validator, *_ = world
+    c = app.test_client()
+    lockdown = "default-src 'none'; frame-ancestors 'none'"
+    validator.verdict = "unavailable"
+    for r in (
+        exchange(c),  # 503
+        c.get("/g/album/api/session"),
+        c.get("/g/nosuchgate/api/session"),  # 404 page
+        c.get("/nowhere"),
+        c.get("/healthz"),
+    ):
+        assert r.headers["Content-Security-Policy"] == lockdown
+    validator.verdict = "valid"
+    assert exchange(c).headers["Content-Security-Policy"] == lockdown
+    assert exchange(c, cmac=BAD_CMAC).headers["Content-Security-Policy"] == lockdown
+
+
 def test_503_is_not_cacheable_either(world):
     app, validator, *_ = world
     validator.verdict = "unavailable"
     assert exchange(app.test_client()).headers["Cache-Control"] == "private, no-store"
-
-
-def test_only_get_is_allowed_on_content(world):
-    app, *_ = world
-    c = app.test_client()
-    assert c.post("/g/album/").status_code == 405
-    assert c.delete("/g/album/").status_code == 405
 
 
 def test_healthz(world):

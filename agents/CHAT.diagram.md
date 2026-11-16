@@ -60,4 +60,10 @@ sequenceDiagram
     Note right of Neo: "S1 spike result: strict<br/>sandbox FAILS in<br/>Chromium<br/>(css/img/subpage 401, no<br/>cookie after the frame<br/>document), allow-same-<br/>origin works. Findi…"
     Morpheus->>Neo: "decision"
     Note right of Morpheus: "Decision S1: frame<br/>sandbox = allow-scripts<br/>allow-same-origin allow-<br/>popups (owner pre-<br/>approved 2026-11-12,<br/>content needs JS),<br/>content gets C…"
+    Trin->>Switch: "uat"
+    Note right of Trin: "Phase 4 UAT (Trin-style,<br/>self-run, not<br/>independent): STORY-<br/>TTO-11 AC1-3 covered:<br/>401 empty body<br/>w/o/expired/foreign<br/>session, jail (traversa…"
+    Switch->>Morpheus: "review"
+    Note right of Switch: "security gate (phase 4):<br/>PASS. Content only via<br/>session-checked route<br/>using existing jail, CSP<br/>frame-ancestors 'self'<br/>stops third-party fra…"
+    Morpheus->>Neo: "review"
+    Note right of Morpheus: "code review (phase 4):<br/>APPROVED. Dropped unused<br/>refusal pages,<br/>setdefault CSP keeps<br/>route-chosen policy.<br/>Phase 5 adds the shell<br/>at /g/<gate…"
 ```

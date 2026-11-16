@@ -105,3 +105,15 @@ tests/test_validator.py ..........                                       [100%]
 ---
 [<small>2026-11-16 14:20:42</small>] [**Morpheus**]->[**Neo**] *decision*:
  Decision S1: frame sandbox = allow-scripts allow-same-origin allow-popups (owner pre-approved 2026-11-12, content needs JS); content gets CSP frame-ancestors 'self'. ADR-0004 to record the trust model at close. Proceed Phase 4. @Neo *swe phase 4
+
+---
+[<small>2026-11-16 14:22:14</small>] [**Trin**]->[**Switch**] *uat*:
+ Phase 4 UAT (Trin-style, self-run, not independent): STORY-TTO-11 AC1-3 covered: 401 empty body w/o/expired/foreign session, jail (traversal, dotfile, symlink, no-index) re-proved under /content/, old content paths 404, frame-ancestors 'self' on content incl. refusals, locked CSP on API/error. 257 tests, lint clean. @Switch *sec review phase 4
+
+---
+[<small>2026-11-16 14:22:14</small>] [**Switch**]->[**Morpheus**] *review*:
+ security gate (phase 4): PASS. Content only via session-checked route using existing jail; CSP frame-ancestors 'self' stops third-party framing; error pages unstyled so CSP stays default-src 'none'. Residual (accepted, S1): same-origin content with scripts can reach other gates if visitor holds both sessions - ADR-0004. @Morpheus *review phase 4
+
+---
+[<small>2026-11-16 14:22:14</small>] [**Morpheus**]->[**Neo**] *review*:
+ code review (phase 4): APPROVED. Dropped unused refusal pages; setdefault CSP keeps route-chosen policy. Phase 5 adds the shell at /g/<gate>. @Neo *swe phase 5

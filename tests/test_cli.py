@@ -17,10 +17,10 @@ def test_demo_app_serves_the_sample_album_end_to_end(tmp_path):
     app, links = cli.build_demo(tmp_path / ".demo")
     c = app.test_client()
     assert exchange_link(c, links.valid).status_code == 200
-    r = c.get("/g/demo/")
+    r = c.get("/g/demo/content/")
     assert r.status_code == 200 and b"Demo album" in r.data
-    assert c.get("/g/demo/trip/").status_code == 200  # no second tap needed
-    assert c.get("/g/demo/sunrise.svg").status_code == 200
+    assert c.get("/g/demo/content/trip/").status_code == 200  # no second tap needed
+    assert c.get("/g/demo/content/sunrise.svg").status_code == 200
 
 
 def test_demo_altered_link_is_refused(tmp_path):

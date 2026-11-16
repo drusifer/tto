@@ -45,10 +45,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 4: Gated content route (STORY-TTO-11)
 *Phase goal: `/g/<gate>/content/` serves the gate's folder only to a valid session, with the chosen sandbox headers.*
-- [ ] **Task 4.1:** Tests first, then `GET /g/<gate>/content/` and `/content/<path>` using the existing jail, `401` with empty body without a session, the sandbox CSP header from Task 3.2, remove the old `GET /g/<gate>/<path>` content route; CSP/nosniff/referrer header tests on every response class. (*Owner: Neo | Level: L2 — one route family on proven components | Trace: STORY-TTO-11 AC 1, 2, 4; design-gate requirement 3 | Verification: `bobp make test && bobp make lint`*)
-- [ ] **Task 4.2:** UAT of Phase 4. (*Owner: Trin | Level: L1 | Trace: STORY-TTO-11 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 4.3:** Security review: traversal, headers, session scope. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 4): ...` in `agents/CHAT.md`*)
-- [ ] **Task 4.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: STORY-TTO-11 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 4.1:** Tests first, then `GET /g/<gate>/content/` and `/content/<path>` using the existing jail, `401` with empty body without a session, the sandbox CSP header from Task 3.2, remove the old `GET /g/<gate>/<path>` content route; CSP/nosniff/referrer header tests on every response class. (*Owner: Neo | Level: L2 — one route family on proven components | Trace: STORY-TTO-11 AC 1, 2, 4; design-gate requirement 3 | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 4.2:** UAT of Phase 4. (*Owner: Trin | Level: L1 | Trace: STORY-TTO-11 | Verification: UAT verdict in `agents/CHAT.md`*)
+- [x] **Task 4.3:** Security review: traversal, headers, session scope. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 4): ...` in `agents/CHAT.md`*)
+- [x] **Task 4.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: STORY-TTO-11 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 5: Page shell, base styles and theme serving (STORY-TTO-10, STORY-TTO-11 AC 4)
 *Phase goal: `/g/<gate>` serves the public shell with the documented hooks, strict CSP and theme files, with the `plain` theme working.*
