@@ -137,7 +137,7 @@ def create_app(
     if settings is None:
         settings = load_settings(os.environ)
     if registry is None:
-        registry = load_registry(settings.config_path)
+        registry = load_registry(settings.config_path, themes_dir=settings.themes_dir)
     if validator is None:
         if settings.dev_fake_validator:
             from .devvalidator import DevValidator

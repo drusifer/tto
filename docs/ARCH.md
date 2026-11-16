@@ -60,12 +60,14 @@ gates:
   grandkids-2026:
     root: /data/gates/grandkids-2026
     session_ttl: 30d
-
-tags:
-  "04AABBCCDDEEFF":
-    gate: grandkids-2026
-    label: "Grandma's copy"
+    title: "For the grandkids"
+    fail_text: "Not quite. Tap again."
+    theme: plain
+    tags:
+      "04AABBCCDDEEFF": "Grandma's copy"
 ```
+
+(Sprint 2: tags moved under their gate; the old top-level `tags:` section is rejected.)
 
 ## 8. Open items
 

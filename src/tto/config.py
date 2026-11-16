@@ -26,11 +26,26 @@ class ConfigError(Exception):
     """Configuration is invalid; the message says which key and why."""
 
 
+DEFAULT_TITLE = "Tap your keepsake to open this"
+DEFAULT_THEME = "plain"
+THEME_NAME = re.compile(r"[a-z0-9-]{1,40}")
+THEME_FILE = "theme.css"
+PACKAGED_THEMES = Path(__file__).parent / "themes"
+MAX_TITLE = 120
+MAX_FAIL_TEXT = 200
+MAX_LABEL = 120
+_GATE_KEYS = {"root", "session_ttl", "title", "fail_text", "theme", "tags"}
+
+
 @dataclass(frozen=True)
 class Gate:
     name: str
     root: Path
     session_ttl: int
+    title: str = DEFAULT_TITLE
+    fail_text: str | None = None
+    theme: str = DEFAULT_THEME
+    theme_dir: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +70,7 @@ class Settings:
     replay_db: str
     grace_seconds: int
     cookie_secure: bool
+    themes_dir: Path | None = None
 
 
 def parse_ttl(text: object) -> int:
@@ -91,10 +107,62 @@ def _table(value: object, where: str) -> dict:
     return value
 
 
-def _gate(name: object, raw: object) -> Gate:
+def _text(table: dict, key: str, where: str, limit: int) -> str | None:
+    if key not in table:
+        return None
+    value = table[key]
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{where}.{key}: must be non-empty text")
+    if len(value) > limit:
+        raise ConfigError(f"{where}.{key}: longer than {limit} characters")
+    return value
+
+
+def _theme(name: str, where: str, themes_dir: Path | None) -> Path:
+    if not THEME_NAME.fullmatch(name):
+        raise ConfigError(f"{where}.theme {name!r}: use 1-40 characters from a-z, 0-9 and '-'")
+    searched = ([themes_dir] if themes_dir is not None else []) + [PACKAGED_THEMES]
+    for base in searched:
+        folder = base / name
+        if folder.is_dir():
+            if not (folder / THEME_FILE).is_file():
+                raise ConfigError(f"{where}.theme {name!r}: {folder} has no {THEME_FILE}")
+            return folder.resolve()
+    raise ConfigError(
+        f"{where}.theme {name!r}: no such theme folder (looked in {', '.join(map(str, searched))})"
+    )
+
+
+def _tags(raw: object, gate: str) -> dict[str, str | None]:
+    where = f"gates.{gate}.tags"
+    if raw is None:
+        return {}
+    table = _table(raw, where)
+    tags: dict[str, str | None] = {}
+    for uid, label in table.items():
+        if not isinstance(uid, str):
+            raise ConfigError(
+                f'{where}: tag {uid!r}: YAML read this as a number; put the uid in quotes ("04AABBCCDDEEFF":)'
+            )
+        if not TAG_UID.fullmatch(uid):
+            raise ConfigError(f"{where}: tag uid {uid!r}: must be 14 upper-case hex characters")
+        if label is not None and not isinstance(label, str):
+            raise ConfigError(f"{where}.{uid}: the label must be text (or empty), got {type(label).__name__}")
+        if label is not None and len(label) > MAX_LABEL:
+            raise ConfigError(f"{where}.{uid}: label longer than {MAX_LABEL} characters")
+        tags[uid] = label
+    return tags
+
+
+def _gate(name: object, raw: object, themes_dir: Path | None) -> tuple[Gate, dict[str, str | None]]:
     if not isinstance(name, str) or not GATE_NAME.fullmatch(name):
         raise ConfigError(f"gate name {name!r}: use 1-40 characters from a-z, 0-9 and '-'")
     table = _table(raw, f"gates.{name}")
+    unknown = sorted(str(k) for k in table.keys() - _GATE_KEYS)
+    if unknown:
+        raise ConfigError(
+            f"gates.{name}: unknown key {unknown[0]!r} (allowed: {', '.join(sorted(_GATE_KEYS))})"
+        )
     root = table.get("root")
     if not isinstance(root, str) or not root:
         raise ConfigError(f"gates.{name}.root: required, a folder path")
@@ -106,29 +174,23 @@ def _gate(name: object, raw: object) -> Gate:
     if not root_path.is_dir():
         raise ConfigError(f"gates.{name}.root: {root} is not a directory")
     ttl = parse_ttl(table["session_ttl"]) if "session_ttl" in table else DEFAULT_TTL_SECONDS
-    return Gate(name=name, root=root_path.resolve(), session_ttl=ttl)
+    title = _text(table, "title", f"gates.{name}", MAX_TITLE) or DEFAULT_TITLE
+    fail_text = _text(table, "fail_text", f"gates.{name}", MAX_FAIL_TEXT)
+    theme = _text(table, "theme", f"gates.{name}", 40) or DEFAULT_THEME
+    theme_dir = _theme(theme, f"gates.{name}", themes_dir)
+    gate = Gate(
+        name=name,
+        root=root_path.resolve(),
+        session_ttl=ttl,
+        title=title,
+        fail_text=fail_text,
+        theme=theme,
+        theme_dir=theme_dir,
+    )
+    return gate, _tags(table.get("tags"), name)
 
 
-def _tag(uid: object, raw: object, gates: Mapping[str, Gate]) -> Tag:
-    if not isinstance(uid, str):
-        raise ConfigError(
-            f'tag uid {uid!r}: YAML read this as a number; put the uid in quotes ("04AABBCCDDEEFF":)'
-        )
-    if not TAG_UID.fullmatch(uid):
-        raise ConfigError(f"tag uid {uid!r}: must be 14 upper-case hex characters")
-    table = _table(raw, f"tags.{uid}")
-    gate = table.get("gate")
-    if not isinstance(gate, str) or not gate:
-        raise ConfigError(f"tags.{uid}.gate: required, the name of a gate")
-    if gate not in gates:
-        raise ConfigError(f"tags.{uid}.gate: gate {gate!r} is not defined")
-    label = table.get("label")
-    if label is not None and not isinstance(label, str):
-        raise ConfigError(f"tags.{uid}.label: must be text")
-    return Tag(uid=uid, gate=gate, label=label)
-
-
-def load_registry(path: Path) -> Registry:
+def load_registry(path: Path, themes_dir: Path | None = None) -> Registry:
     path = Path(path)
     try:
         data = yaml.load(path.read_text(encoding="utf-8"), Loader=_StrictLoader)
@@ -140,16 +202,24 @@ def load_registry(path: Path) -> Registry:
         raise ConfigError(f"{path}: cannot be read ({exc.__class__.__name__})") from None
 
     top = _table({} if data is None else data, "file")
+    if "tags" in top:
+        raise ConfigError("tags: no top-level tags section; list each tag under its gate (gates.<name>.tags)")
+    unknown = sorted(str(k) for k in top.keys() - {"gates"})
+    if unknown:
+        raise ConfigError(f"file: unknown key {unknown[0]!r} (only 'gates' is allowed)")
     gates_raw = top.get("gates")
-    tags_raw = top.get("tags")
-    gates = {
-        name: _gate(name, raw)
-        for name, raw in _table({} if gates_raw is None else gates_raw, "gates").items()
-    }
-    tags = {
-        uid: _tag(uid, raw, gates)
-        for uid, raw in _table({} if tags_raw is None else tags_raw, "tags").items()
-    }
+    gates: dict[str, Gate] = {}
+    tags: dict[str, Tag] = {}
+    for name, raw in _table({} if gates_raw is None else gates_raw, "gates").items():
+        gate, gate_tags = _gate(name, raw, themes_dir)
+        gates[gate.name] = gate
+        for uid, label in gate_tags.items():
+            if uid in tags:
+                raise ConfigError(
+                    f"tag {uid} is listed under both gate {tags[uid].gate!r} and gate {gate.name!r}; "
+                    "a tag opens exactly one gate"
+                )
+            tags[uid] = Tag(uid=uid, gate=gate.name, label=label)
     return Registry(gates=gates, tags=tags)
 
 
@@ -184,7 +254,12 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     if url and not url.startswith(("http://", "https://")):
         raise ConfigError("TTO_TAG_VALIDATOR_URL: must start with http:// or https://")
 
+    themes = env.get("TTO_THEMES_DIR") or None
+    if themes is not None and not Path(themes).is_dir():
+        raise ConfigError("TTO_THEMES_DIR: not a directory")
+
     return Settings(
+        themes_dir=Path(themes) if themes else None,
         config_path=Path(config),
         session_secret=secret,
         validator_url=url,

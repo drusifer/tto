@@ -31,11 +31,12 @@ gates:
   grandkids-2026:                  # name: a-z, 0-9, '-', up to 40 characters
     root: /data/gates/grandkids-2026   # absolute path to an existing folder
     session_ttl: 30d               # optional: s, m, h or d; default 30d
-
-tags:
-  "04AABBCCDDEEFF":                # always in quotes: unquoted digits become a number
-    gate: grandkids-2026
-    label: "Grandma's copy"        # optional
+    title: "For the grandkids"     # optional, up to 120 characters; default "Tap your keepsake to open this"
+    fail_text: "Not quite. Tap again."  # optional, up to 200; shown in red on a bad tap
+    theme: plain                   # optional; a folder holding theme.css (default: plain)
+    tags:                          # the keepsakes that open this gate
+      "04AABBCCDDEEFF": "Grandma's copy"   # uid in quotes (unquoted digits become a number); label optional
+      "04112233445566":
 ```
 
-The file is read once at startup; edits need a restart. Mistakes (unknown gate, repeated tag, unquoted uid, missing folder) stop the service with a message naming the key.
+Themes are looked up in `TTO_THEMES_DIR` first (optional), then in the themes shipped with tto. The file is read once at startup; edits need a restart. Mistakes (a tag under two gates, repeated tag, unquoted uid, missing folder or theme, unknown key) stop the service with a message naming the key.

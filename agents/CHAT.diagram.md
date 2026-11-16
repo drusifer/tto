@@ -43,4 +43,11 @@ sequenceDiagram
     Note right of Mouse: "Sprint 2 plan in<br/>task.md: Phase 0 Tank<br/>browser tests, 1 nested<br/>config, 2 strict counter<br/>+ exchange API, 3 spike<br/>S1 sandbox cookies, 4<br/>conte…"
     Morpheus->>Tank: "lead handoff"
     Note right of Morpheus: "Sprint plan approved.<br/>rubric PLAN: SIZE=PASS<br/>GATE=PASS VERIF=PASS<br/>ALIGN=PASS OWNER=PASS<br/>LEVEL=PASS. Order<br/>matters: Phase 3 must<br/>finish (and…"
+    Note over User,Tank: 📅 2026-11-16
+    Trin->>Switch: "uat"
+    Note right of Trin: "Phase 1 UAT (Trin-style,<br/>self-run, not<br/>independent): STORY-<br/>TTO-7 AC1-4 verified by<br/>32 new config tests and<br/>a real create_app() load<br/>of a ne…"
+    Switch->>Morpheus: "review"
+    Note right of Switch: "security gate (phase 1):<br/>PASS. Theme name is<br/>[a-z0-9-]{1,40} so no<br/>traversal, unknown keys<br/>rejected, limits on<br/>title/fail_text/label,<br/>messa…"
+    Morpheus->>Neo: "review"
+    Note right of Morpheus: "code review (phase 1):<br/>APPROVED. Registry.tags<br/>uid->Tag kept as derived<br/>map so app.py is<br/>untouched, Gate gains<br/>defaulted fields. Minor:<br/>Set…"
 ```

@@ -26,10 +26,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 1: Nested config (STORY-TTO-7)
 *Phase goal: `gates.yaml` has tags, title, fail text and theme inside each gate and rejects the mistakes listed in the story.*
-- [ ] **Task 1.1:** Tests first, then change `tto.config`: gate-level `tags` (uid → label), `title` (≤120), `fail_text` (≤200), `theme` (default `plain`, folder and `theme.css` must exist in `TTO_THEMES_DIR` or the packaged themes), registry gets a uid→gate map, a tag in two gates or twice in one gate or unquoted fails with a message naming it; add a minimal packaged `plain` theme folder so lookups succeed; update demo, README and existing tests to the new shape. (*Owner: Neo | Level: L2 — one module plus fixtures, clear acceptance | Trace: STORY-TTO-7 AC 1–4; ADR-0002 amended | Verification: `bobp make test && bobp make lint`*)
-- [ ] **Task 1.2:** UAT of Phase 1 against STORY-TTO-7. (*Owner: Trin | Level: L1 | Trace: STORY-TTO-7 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 1.3:** Security review of the Phase 1 diff. (*Owner: Switch | Level: L1 | Trace: design-gate requirements | Verification: `security gate (phase 1): ...` in `agents/CHAT.md`*)
-- [ ] **Task 1.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: ADR-0002 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 1.1:** Tests first, then change `tto.config`: gate-level `tags` (uid → label), `title` (≤120), `fail_text` (≤200), `theme` (default `plain`, folder and `theme.css` must exist in `TTO_THEMES_DIR` or the packaged themes), registry gets a uid→gate map, a tag in two gates or twice in one gate or unquoted fails with a message naming it; add a minimal packaged `plain` theme folder so lookups succeed; update demo, README and existing tests to the new shape. (*Owner: Neo | Level: L2 — one module plus fixtures, clear acceptance | Trace: STORY-TTO-7 AC 1–4; ADR-0002 amended | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 1.2:** UAT of Phase 1 against STORY-TTO-7. (*Owner: Trin | Level: L1 | Trace: STORY-TTO-7 | Verification: UAT verdict in `agents/CHAT.md`*)
+- [x] **Task 1.3:** Security review of the Phase 1 diff. (*Owner: Switch | Level: L1 | Trace: design-gate requirements | Verification: `security gate (phase 1): ...` in `agents/CHAT.md`*)
+- [x] **Task 1.4:** Code review. (*Owner: Morpheus | Level: L1 | Trace: ADR-0002 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 2: Strict single use and the exchange API (STORY-TTO-8)
 *Phase goal: a tap is traded once for the signed cookie by `POST api/exchange`; `GET api/session` reports whether the cookie is valid; the Sprint 1 GET tap and the grace window are gone.*
