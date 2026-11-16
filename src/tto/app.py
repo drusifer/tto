@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from pathlib import Path
 from typing import Protocol
 
 from flask import Flask, Response, current_app, jsonify, request, send_file
@@ -17,6 +18,7 @@ from flask import Flask, Response, current_app, jsonify, request, send_file
 from . import session
 from .config import Gate, Registry, Settings, load_registry, load_settings
 from .content import resolve
+from .pages import SHELL_CSP, render_shell
 from .replay import ReplayGuard
 from .tap import mask_uid, normalise
 from .validator import TagValidatorClient, Validator
@@ -33,6 +35,11 @@ _NOT_FOUND = (
 # Content-Security-Policy per response class (set in harden() unless a route already chose one).
 _CSP_LOCKED = "default-src 'none'; frame-ancestors 'none'"  # API, errors, health
 _CSP_CONTENT = "frame-ancestors 'self'"  # gated content: only tto's own gate page may frame it
+
+_WEB = Path(__file__).parent / "web"
+_SHELL_ASSETS = frozenset({"base.css", "gate.js"})  # the only files served from /_tto/shell/
+# Public, identical for every visitor and free of gated data: revalidate instead of "no-store".
+_PUBLIC_ENDPOINTS = frozenset({"gate_page", "shell_asset", "theme_file"})
 
 
 class Replay(Protocol):
@@ -164,6 +171,8 @@ def create_app(
     if replay is None:
         replay = ReplayGuard(settings.replay_db)
 
+    themes = {gate.theme: gate.theme_dir for gate in registry.gates.values()}
+
     app = Flask(__name__)
     app.config.update(
         TTO_REGISTRY=registry,
@@ -176,6 +185,31 @@ def create_app(
     @app.get("/healthz")
     def healthz():
         return jsonify(status="ok")
+
+    # Two explicit rules: strict_slashes=False would turn a POST to the slashless form into a 404, not a 405.
+    @app.get("/g/<gate_name>")
+    @app.get("/g/<gate_name>/")
+    def gate_page(gate_name: str):
+        gate = _gate_or_none(gate_name)
+        if gate is None:
+            return _not_found()
+        response = Response(render_shell(gate), mimetype="text/html")
+        response.headers["Content-Security-Policy"] = SHELL_CSP
+        return response
+
+    @app.get("/_tto/shell/<name>")
+    def shell_asset(name: str):
+        if name not in _SHELL_ASSETS:
+            return _not_found()
+        return send_file(_WEB / name, conditional=True)
+
+    @app.get("/_tto/themes/<theme>/<path:rel>")
+    def theme_file(theme: str, rel: str):
+        folder = themes.get(theme)  # only themes some gate uses are public
+        target = resolve(folder, rel) if folder is not None else None
+        if target is None:
+            return _not_found()
+        return send_file(target, conditional=True)
 
     @app.post("/g/<gate_name>/api/exchange")
     def api_exchange(gate_name: str):
@@ -205,7 +239,8 @@ def create_app(
 
     @app.after_request
     def harden(response: Response) -> Response:
-        response.headers["Cache-Control"] = "private, no-store"
+        public = request.endpoint in _PUBLIC_ENDPOINTS and response.status_code == 200
+        response.headers["Cache-Control"] = "no-cache" if public else "private, no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers.setdefault("Content-Security-Policy", _CSP_LOCKED)

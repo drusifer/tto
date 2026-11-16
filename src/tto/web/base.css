@@ -1,0 +1,179 @@
+/* tto gate page: base styles. A theme's theme.css loads after this file and may override anything.
+ * Hooks and states are documented in docs/THEMES.md.
+ *
+ * html[data-state] is one of: inactive | validating | active | opening | open | failed | unavailable
+ */
+
+:root {
+  --tto-fade: 1s;            /* grayscale -> color */
+  --tto-open: 0.6s;          /* active -> open */
+  --tto-fail: 2.5s;          /* failure text shown, then fades away */
+  --tto-fail-color: #c62828;
+  --tto-bg: #ece6d8;
+  --tto-ink: #2b2b2b;
+  --tto-tile-bg: #fffdf7;
+  --tto-target-bg: #2b2b2b;
+  --tto-target-ink: #fffdf7;
+  --tto-focus: #1a5fb4;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font: 18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--tto-bg);
+  color: var(--tto-ink);
+}
+
+/* ---- the stage: layout only ---- */
+.gate-stage {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+/* ---- the scene: background, tile and target. This is the layer that goes from grayscale to color. ---- */
+.gate-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1.5rem;
+  background: var(--tto-bg);
+  filter: grayscale(1);
+  transition: filter var(--tto-fade) ease, opacity var(--tto-open) ease, transform var(--tto-open) ease;
+}
+
+.gate-tile {
+  width: min(70vw, 22rem);
+  aspect-ratio: 4 / 3;
+  background: var(--tto-tile-bg);
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
+}
+
+.gate-target {
+  font: inherit;
+  font-weight: 600;
+  min-width: 9rem;
+  padding: 0.75rem 1.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tto-target-bg);
+  color: var(--tto-target-ink);
+  cursor: pointer;
+  transition: opacity var(--tto-fade) ease, transform var(--tto-open) ease;
+}
+
+.gate-target:disabled { opacity: 0.45; cursor: default; }
+.gate-target:focus-visible { outline: 3px solid var(--tto-focus); outline-offset: 3px; }
+
+/* ---- title and status sit above the scene and are not inside the grayscale layer ---- */
+.gate-title {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0 1rem;
+  text-align: center;
+  font-size: 1.6rem;
+  line-height: 1.25;
+  color: var(--tto-ink);
+  filter: grayscale(1);
+  transition: filter var(--tto-fade) ease, color var(--tto-fade) ease, opacity var(--tto-open) ease;
+}
+
+.gate-status {
+  position: absolute;
+  bottom: 8%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0 1rem;
+  text-align: center;
+  min-height: 1.5em;
+  color: var(--tto-ink);
+}
+
+/* ---- states ---- */
+html[data-state="active"] .gate-scene,
+html[data-state="opening"] .gate-scene,
+html[data-state="open"] .gate-scene { filter: grayscale(0); }
+
+html[data-state="active"] .gate-title,
+html[data-state="opening"] .gate-title,
+html[data-state="open"] .gate-title { filter: grayscale(0); }
+
+html[data-state="opening"] .gate-scene,
+html[data-state="opening"] .gate-title,
+html[data-state="open"] .gate-scene,
+html[data-state="open"] .gate-title,
+html[data-state="open"] .gate-status {
+  opacity: 0;
+}
+
+html[data-state="opening"] .gate-scene,
+html[data-state="open"] .gate-scene { transform: scale(1.08); pointer-events: none; }
+
+/* failed: the title shows the failure text in red while the scene stays gray, then the red fades out. */
+html[data-state="failed"] .gate-title {
+  filter: none;
+  color: var(--tto-fail-color);
+  animation: tto-fail var(--tto-fail) ease forwards;
+}
+
+@keyframes tto-fail {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; }
+  60%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---- the gated content: hidden until the target has been opened ---- */
+.gate-content {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  background: var(--tto-bg);
+  transition: opacity var(--tto-open) ease, visibility 0s linear var(--tto-open);
+}
+
+html[data-state="opening"] .gate-content,
+html[data-state="open"] .gate-content {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--tto-open) ease, visibility 0s;
+}
+
+.gate-frame { width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+
+.gate-noscript {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  background: var(--tto-bg);
+  color: var(--tto-ink);
+  z-index: 10;
+}
+
+/* ---- reduced motion: change state without long animations ---- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --tto-fade: 0.01s; --tto-open: 0.01s; --tto-fail: 3s; }
+  html[data-state="failed"] .gate-title { animation: tto-fail-still var(--tto-fail) steps(1, end) forwards; }
+}
+
+@keyframes tto-fail-still {
+  0%   { opacity: 1; }
+  99%  { opacity: 1; }
+  100% { opacity: 0; }
+}

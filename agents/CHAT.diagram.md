@@ -66,4 +66,10 @@ sequenceDiagram
     Note right of Switch: "security gate (phase 4):<br/>PASS. Content only via<br/>session-checked route<br/>using existing jail, CSP<br/>frame-ancestors 'self'<br/>stops third-party fra…"
     Morpheus->>Neo: "review"
     Note right of Morpheus: "code review (phase 4):<br/>APPROVED. Dropped unused<br/>refusal pages,<br/>setdefault CSP keeps<br/>route-chosen policy.<br/>Phase 5 adds the shell<br/>at /g/<gate…"
+    Trin->>Switch: "uat"
+    Note right of Trin: "Phase 5 UAT (Trin-style,<br/>self-run, not<br/>independent): STORY-<br/>TTO-10 AC1,2,4,5 +<br/>STORY-TTO-11 AC4 covered<br/>by 34 page tests and<br/>real HTTP (shel…"
+    Switch->>Morpheus: "review"
+    Note right of Switch: "security gate (phase 5):<br/>PASS. Title/fail_text/th<br/>eme/gate escaped via<br/>html.escape(quote=True),<br/>XSS payload test, one<br/>external script tag, n…"
+    Morpheus->>Neo: "review"
+    Note right of Morpheus: "code review (phase 5):<br/>APPROVED. Contract<br/>change vs plan: added<br/>.gate-scene (filtered<br/>layer) so red title is<br/>not greyed, data-base<br/>carries…"
 ```

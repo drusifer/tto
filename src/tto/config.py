@@ -30,7 +30,7 @@ DEFAULT_TITLE = "Tap your keepsake to open this"
 DEFAULT_THEME = "plain"
 THEME_NAME = re.compile(r"[a-z0-9-]{1,40}")
 THEME_FILE = "theme.css"
-PACKAGED_THEMES = Path(__file__).parent / "themes"
+PACKAGED_THEMES = (Path(__file__).parent / "themes").resolve()
 MAX_TITLE = 120
 MAX_FAIL_TEXT = 200
 MAX_LABEL = 120
@@ -45,7 +45,7 @@ class Gate:
     title: str = DEFAULT_TITLE
     fail_text: str | None = None
     theme: str = DEFAULT_THEME
-    theme_dir: Path | None = None
+    theme_dir: Path = PACKAGED_THEMES / DEFAULT_THEME
 
 
 @dataclass(frozen=True)

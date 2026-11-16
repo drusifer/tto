@@ -52,10 +52,10 @@ L1 bounded · L2 multi-step in one area · L3 cross-boundary / consequential tra
 
 ### Phase 5: Page shell, base styles and theme serving (STORY-TTO-10, STORY-TTO-11 AC 4)
 *Phase goal: `/g/<gate>` serves the public shell with the documented hooks, strict CSP and theme files, with the `plain` theme working.*
-- [ ] **Task 5.1:** Tests first, then `tto.pages` (fixed template, escaped title and fail text, `data-gate`, `data-state`, `noscript`), `GET /g/<gate>` and `/g/<gate>/`, `/_tto/shell/<file>` and `/_tto/themes/<theme>/<file>` (jailed), `base.css` with the hooks and custom properties, the `plain` theme, the strict CSP and no inline script or style, `404` for an unknown gate. (*Owner: Neo | Level: L3 — new public surface, security headers, contract that themes depend on | Trace: STORY-TTO-10 AC 1, 2, 4, 5, 6; STORY-TTO-11 AC 4; ADR-0004 | Verification: `bobp make test && bobp make lint`*)
-- [ ] **Task 5.2:** UAT of Phase 5 with real HTTP. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-10, 11 | Verification: UAT verdict in `agents/CHAT.md`*)
-- [ ] **Task 5.3:** Security review: escaping, CSP completeness, theme traversal, clickjacking. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 5): ...` in `agents/CHAT.md`*)
-- [ ] **Task 5.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0004 | Verification: result in `agents/CHAT.md`*)
+- [x] **Task 5.1:** Tests first, then `tto.pages` (fixed template, escaped title and fail text, `data-gate`, `data-state`, `noscript`), `GET /g/<gate>` and `/g/<gate>/`, `/_tto/shell/<file>` and `/_tto/themes/<theme>/<file>` (jailed), `base.css` with the hooks and custom properties, the `plain` theme, the strict CSP and no inline script or style, `404` for an unknown gate. (*Owner: Neo | Level: L3 — new public surface, security headers, contract that themes depend on | Trace: STORY-TTO-10 AC 1, 2, 4, 5, 6; STORY-TTO-11 AC 4; ADR-0004 | Verification: `bobp make test && bobp make lint`*)
+- [x] **Task 5.2:** UAT of Phase 5 with real HTTP. (*Owner: Trin | Level: L2 | Trace: STORY-TTO-10, 11 | Verification: UAT verdict in `agents/CHAT.md`*)
+- [x] **Task 5.3:** Security review: escaping, CSP completeness, theme traversal, clickjacking. (*Owner: Switch | Level: L2 | Trace: design-gate threat model | Verification: `security gate (phase 5): ...` in `agents/CHAT.md`*)
+- [x] **Task 5.4:** Code review. (*Owner: Morpheus | Level: L2 | Trace: ADR-0004 | Verification: result in `agents/CHAT.md`*)
 
 ### Phase 6: The gate script — states, animation, access (STORY-TTO-9, STORY-TTO-12)
 *Phase goal: `gate.js` and `base.css` implement every page state with the animations, the failure text and full accessibility, proven in a real browser.*
