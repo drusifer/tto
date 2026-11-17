@@ -1,4 +1,4 @@
-.PHONY: compose-up compose-down compose-tap compose-smoke validator-image-local test-forge image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: k8s-check compose-up compose-down compose-tap compose-smoke validator-image-local test-forge image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -42,6 +42,9 @@ compose-tap: ## Print a valid tap link for the running stack
 
 compose-smoke: ## Check the running stack: forged, genuine, replay, earlier and later counters
 	$(UV) run --no-sync python scripts/compose_tap.py smoke
+
+k8s-check: ## Parse deploy/k8s with kubectl (client-side dry run, no cluster contact); not a schema check
+	kubectl apply --dry-run=client --validate=false -f deploy/k8s
 
 test-forge: ## Run tto against the real validator image (VALIDATOR_IMAGE); skips if no container engine or image
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }

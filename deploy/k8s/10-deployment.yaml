@@ -1,0 +1,110 @@
+# tto with the shared tag validator as a second container in the same pod (ADR-0008).
+# The validator listens on 127.0.0.1:8082 only: no Service, no LAN IP. Its key-import route has no
+# authentication, so nothing outside the pod may ever reach it. Containers in a pod share loopback, so the
+# tto container can still reach it: SEC-002 (agents/switch/findings/), open.
+#
+# Before applying, create (never commit these):
+#   kubectl -n tto create secret generic tto-session --from-literal=secret="$(head -c 32 /dev/urandom | base64)"
+#   kubectl -n tto create secret generic tto-gates --from-file=gates.yaml=/path/to/gates.yaml
+#   a PersistentVolumeClaim `tto-gates-content` holding the gate directories named in gates.yaml
+# Then import tag keys (see README, "Deploy").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tto
+  namespace: tto
+  labels: {app.kubernetes.io/name: tto}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app.kubernetes.io/name: tto}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: tto}
+    spec:
+      serviceAccountName: tto-validator
+      # No token for the pod: only the validator container gets one, through the projected volume below.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: tto
+          image: forge.pi-patch.lan/pi-patch/tto:0.1.0  # the pi-patch playbook pins the digest
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: TTO_CONFIG, value: /etc/tto/gates.yaml}
+            - {name: TTO_TAG_VALIDATOR_URL, value: "http://127.0.0.1:8082"}
+            - name: TTO_SESSION_SECRET
+              valueFrom: {secretKeyRef: {name: tto-session, key: secret}}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}  # 503 until the validator advertises `consume`
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}  # never calls the validator
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: gates-config, mountPath: /etc/tto, readOnly: true}
+            - {name: gates-content, mountPath: /data/gates, readOnly: true}
+        - name: validator
+          # tag-validator-v0.2.1: the first build whose /healthz advertises `consume`. Same pin as the Makefile.
+          image: forge.pi-patch.lan/pi-patch/tag-validator-service@sha256:05ffcea4fd6ae5427a997dc57c18493597d9200779599d6e5115dec196620114
+          command:
+            - gunicorn
+            - --bind=127.0.0.1:8082
+            - --workers=2
+            - --worker-tmp-dir=/tmp
+            - tag_validator.api.app:create_app()
+          env:
+            - {name: SECRET_STORE_BACKEND, value: k3s}
+            - {name: TAG_SECRETS_NAMESPACE, value: tto-tags}
+            - {name: HOME, value: /tmp}
+          readinessProbe:
+            exec:
+              command: [python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8082/healthz', timeout=2)"]
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp-validator, mountPath: /tmp}
+            - {name: validator-token, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {medium: Memory, sizeLimit: 32Mi}}
+        - {name: tmp-validator, emptyDir: {medium: Memory, sizeLimit: 32Mi}}
+        - name: gates-config
+          secret: {secretName: tto-gates}
+        - name: gates-content
+          persistentVolumeClaim: {claimName: tto-gates-content, readOnly: true}
+        - name: validator-token  # what automount would have given every container, given to one
+          projected:
+            sources:
+              - serviceAccountToken: {path: token, expirationSeconds: 3600}
+              - configMap:
+                  name: kube-root-ca.crt
+                  items: [{key: ca.crt, path: ca.crt}]
+              - downwardAPI:
+                  items: [{path: namespace, fieldRef: {fieldPath: metadata.namespace}}]
+---
+# Cluster-internal only. nginx routes /g/ and /_tto/ to it (docs/BACKLOG.md); there is no LoadBalancer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tto
+  namespace: tto
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: tto}
+  ports: [{name: http, port: 8080, targetPort: http}]

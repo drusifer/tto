@@ -93,4 +93,10 @@ sequenceDiagram
     Note right of Mouse: "Retro. Went well: a<br/>5-minute spike found the<br/>stale forge image before<br/>any code, real-image<br/>tests caught a contract<br/>gap (timeout burn).<br/>Impr…"
     Cypher->>Mouse: "launch"
     Note right of Cypher: "Sprint 6 launched: tto<br/>is tested against the<br/>published validator<br/>v0.2.1 and runs with it<br/>in compose. Owner: merge<br/>and push. @Mouse sprint<br/>c…"
+    Neo->>Switch: "swe handoff"
+    Note right of Neo: "Sprint 7 (Tier 2): owner<br/>chose the validator as a<br/>loopback sidecar in<br/>tto's pod, not the<br/>shared LAN instance.<br/>Wrote deploy/k8s (two<br/>namespa…"
+    Switch->>Morpheus: "sec handoff"
+    Note right of Switch: "Security gate sprint 7:<br/>No blocking findings,<br/>one Open Medium SEC-002:<br/>the tto container shares<br/>loopback with the<br/>validator and its key<br/>API…"
+    Morpheus->>Mouse: "lead handoff"
+    Note right of Morpheus: "Sprint 7 review:<br/>manifests are sound<br/>(RBAC scoped to tto-<br/>tags, probes, read-only<br/>roots, digest pin<br/>matches the Makefile).<br/>Accepted with SEC…"
 ```

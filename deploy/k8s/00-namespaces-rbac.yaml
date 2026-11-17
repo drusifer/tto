@@ -1,0 +1,43 @@
+# tto's namespace, and a second namespace that holds only the tag keys and used counters (ADR-0008).
+# The validator's ServiceAccount lives in `tto` but may touch Secrets only in `tto-tags`, so it cannot
+# read tto's own session secret, and tto's container is never given its token (see deployment.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tto
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tto-tags
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tto-validator
+  namespace: tto
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tag-secrets-manager
+  namespace: tto-tags
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tto-validator-secrets
+  namespace: tto-tags
+subjects:
+  - kind: ServiceAccount
+    name: tto-validator
+    namespace: tto
+roleRef:
+  kind: Role
+  name: tag-secrets-manager
+  apiGroup: rbac.authorization.k8s.io

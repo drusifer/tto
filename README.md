@@ -37,6 +37,19 @@ TTO_CONFIG=/etc/tto/gates.yaml TTO_SESSION_SECRET=<32+ characters> TTO_TAG_VALID
 
 tto's `/readyz` is 503 until the validator answers and advertises `consume`. Only tto should reach the validator. `docs/VALIDATOR_CONTRACT.md` is the interface between the two.
 
+### Deploy (Kubernetes)
+
+`deploy/k8s/` runs tto with its own validator as a second container in the same pod. The validator listens on `127.0.0.1:8082` only, with no Service and no LAN address; its key store is Secrets in a separate `tto-tags` namespace, and only the validator container gets a Kubernetes token. **Known gap (SEC-002):** the pod shares loopback and the validator's key API has no authentication, so the tto container could read the tag keys if it were compromised; see `agents/switch/findings/`. Create the Secrets and the content volume named at the top of `10-deployment.yaml`, then:
+
+```sh
+make k8s-check                        # parses the manifests; no cluster needed
+kubectl apply -f deploy/k8s
+# tag keys go in from inside the pod (the validator is not reachable from anywhere else):
+kubectl -n tto exec -i deploy/tto -c validator -- python -c 'import sys,urllib.request as u; print(u.urlopen(u.Request("http://127.0.0.1:8082/api/v1/keys/import-csv", sys.stdin.buffer.read(), method="POST")).read().decode())' < tag_keys.csv
+```
+
+The CSV is the provisioner's (`uid` and `sdm_mac_key` columns, or `uid,k3`); keep it out of git. Used counters persist in `tto-tags` and are shared by all replicas. Not yet applied to a real cluster.
+
 ### Both together on your machine (compose)
 
 ```sh

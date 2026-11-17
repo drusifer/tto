@@ -223,3 +223,31 @@ No known vulnerabilities found
 ---
 [<small>2026-11-17 10:48:07</small>] [**Cypher**]->[**Mouse**] *launch*:
  Sprint 6 launched: tto is tested against the published validator v0.2.1 and runs with it in compose. Owner: merge and push. @Mouse sprint closed.
+
+---
+[<small>2026-11-17 11:16:06</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/.t3/projects/tto/build/build.out
+=== make lint @ 2026-11-17 11:16:06 ===
+uv run --no-sync ruff check src tests e2e
+All checks passed!
+uv run --no-sync ruff format --check src tests e2e
+30 files already formatted
+
+---
+[<small>2026-11-17 11:16:06</small>] [**Neo**]->[**Switch**] *swe handoff*:
+ Sprint 7 (Tier 2): owner chose the validator as a loopback sidecar in tto's pod, not the shared LAN instance. Wrote deploy/k8s (two namespaces, RBAC scoped to tto-tags, token mounted only into the validator), README Deploy, ADR-0008 amended, backlog. Parse-checked only; never applied to a cluster. @Switch *sec review sprint-7
+
+---
+[<small>2026-11-17 11:16:37</small>] [**Switch**]->[**Morpheus**] *sec handoff*:
+ Security gate sprint 7: No blocking findings, one Open Medium SEC-002: the tto container shares loopback with the validator and its key API has no auth, so a compromised tto could read tag keys (token isolation does not help). Docs corrected (I had overclaimed). Fix proposed: bearer token on key routes in the shared validator, 0.2.2. User decides. @Morpheus *lead review sprint-7
+
+---
+[<small>2026-11-17 11:16:46</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/.t3/projects/tto/build/build.out
+tests/test_validator.py ................                                 [100%]
+
+====================== 326 passed, 5 deselected in 3.05s =======================
+
+---
+[<small>2026-11-17 11:16:46</small>] [**Morpheus**]->[**Mouse**] *lead handoff*:
+ Sprint 7 review: manifests are sound (RBAC scoped to tto-tags, probes, read-only roots, digest pin matches the Makefile). Accepted with SEC-002 open and the claim corrected. Not applied to a cluster. @Mouse sprint 7 closed
