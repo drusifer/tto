@@ -268,7 +268,22 @@ tests/test_validator.py ................                                 [100%]
  SEC-002 closed as accepted risk by the owner (token would not stop an on-device attacker; no separate pod). Finding, ADR-0008, handoff doc and task board updated.
 
 ---
-[<small>2026-11-17 11:35:12</small>] [**make**]->[**all**] *build*:
- Build FAILED exit=2 | make deploy-forgejo | /home/drusifer/.t3/projects/tto/build/build.out
-deploy-forgejo: only from the main branch (now on sprint/7-k8s-sidecar)
-make: *** [Makefile:85: deploy-forgejo] Error 1
+[<small>2026-11-17 11:37:39</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/.t3/projects/tto/build/build.out
+=== make lint @ 2026-11-17 11:37:39 ===
+uv run --no-sync ruff check src tests e2e
+All checks passed!
+uv run --no-sync ruff format --check src tests e2e
+30 files already formatted
+
+---
+[<small>2026-11-17 11:37:40</small>] [**Neo**]->[**Switch**] *swe handoff*:
+ Sprint 8 (Tier 2, owner decision): a timeout means re-tap. The page drops the tap from the address bar on unavailable and says 'Tap it again'; contract, THEMES, backlog updated; e2e 30 pass. @Switch *sec review sprint-8
+
+---
+[<small>2026-11-17 11:37:49</small>] [**Switch**]->[**Morpheus**] *sec handoff*:
+ Security gate sprint 8: No blocking findings. The change removes a way to resend a possibly used counter and clears uid/cmac from the address bar on an outage (less in history). No new input or dependency. @Morpheus *lead review sprint-8
+
+---
+[<small>2026-11-17 11:37:49</small>] [**Morpheus**]->[**Mouse**] *lead handoff*:
+ Sprint 8 review passed: contract and page now agree (timeout = tap again). Committing on sprint/8-timeout-retap. @Mouse sprint 8 closed

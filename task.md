@@ -1,21 +1,17 @@
-# Sprint 7 Task Board: tto publishes its image; pi-patch deploys
+# Sprint 8 Task Board: a timeout means tap again
 
-*   **Goal**: tto does not deploy to the cluster. It produces an image on Forgejo for pi-patch, and `docs/PIPATCH_HANDOFF.md` tells pi-patch how to run it with the validator as a loopback sidecar (ADR-0008 amended).
+*   **Goal**: when the tag check times out or is down, the visitor taps again for a fresh counter; tto never resends a tap the validator may already have recorded (owner decision, closes the Sprint 6 backlog item).
 *   **Tier**: Tier 2
-*   **Branch**: `sprint/7-k8s-sidecar` (from `sprint/6-forge-validator`, which is not yet merged)
-*   **Status**: Complete (2026-11-17), awaiting the owner's merge. `make image-check` passed (first time). The image is **not yet published**: `make deploy-forgejo` writes to the shared registry and waits for the owner. SEC-002 accepted by the owner.
+*   **Branch**: `sprint/8-timeout-retap` (from `main`)
+*   **Status**: Complete (2026-11-17), awaiting the owner's merge. 326 unit tests, 30 browser tests, lint pass.
 
-## Phases
-
-### Phase 1: Publish target and handoff
-- [x] **Task 1.1:** `make deploy-forgejo` (export, then `forgejo-publish.sh image ... tto tto-v<version>`). (*Owner: Tank | L2*)
-- [x] **Task 1.2:** `docs/PIPATCH_HANDOFF.md`: the contract with pi-patch (images and pins, sidecar layout, RBAC and token, settings, probes, key import, SEC-002). README, ADR-0008, SDLC and backlog updated. The draft Kubernetes manifests were removed from the repo (they are in git history at `b94bb2a`). (*Owner: Tank/Oracle | L1*)
-- [x] **Task 1.3:** `make image-check` passed against the tto image. (*Owner: Trin | L2*)
-- [x] **Task 1.4:** Security review: SEC-002 filed (Medium, accepted by the owner); an overclaim in the docs corrected. (*Owner: Switch | L2*)
-- [x] **Task 1.5:** Morpheus review: accepted. (*Owner: Morpheus*)
+## Phase 1
+- [x] **Task 1.1:** `gate.js`: on `unavailable`, drop the tap from the address bar and say "Tap it again." (*Owner: Neo | L2*)
+- [x] **Task 1.2:** e2e test rewritten: the old tap is not in the URL after an outage, and a new tap then opens the gate. (*Owner: Trin | L2*)
+- [x] **Task 1.3:** `docs/VALIDATOR_CONTRACT.md`, `docs/THEMES.md`, backlog updated. (*Owner: Oracle | L1*)
+- [x] **Task 1.4:** Security review: no blocking findings. Morpheus review: accepted. (*Owner: Switch/Morpheus | L1*)
 
 ## Not done (owner)
-- Run `make deploy-forgejo` (publishes `tto:tto-v0.1.0` to the shared registry) when ready.
-- Merge sprints 6 and 7 and push; push `GlobalHeadsOrTails` `c0d6323` and the `tag-validator-v0.2.1` tag.
-- pi-patch: write the deployment from the handoff, apply it, import keys, confirm `/readyz` is 200.
-- The timeout-burn decision, the real-tag test, NXP's test vector (backlog).
+- Merge `sprint/8-timeout-retap` and push (SDLC section 6).
+- Run `make deploy-forgejo` from `main` to publish the tto image; this change is in that image once merged.
+- Real NTAG 424 tag test; NXP's test vector; pi-patch deployment from `docs/PIPATCH_HANDOFF.md`.

@@ -22,7 +22,7 @@ Request (JSON): `{"uid": "<14 hex>", "counter": <int>, "cmac": "<16 hex>", "cons
 Guarantees tto relies on:
 - The CMAC is checked **before** the counter is recorded, so a forged tap cannot burn a real one.
 - A counter is accepted only if strictly greater than every counter consumed before for that tag, atomically across replicas.
-- A 503 from the validator means nothing was recorded; retrying is safe.
+- A 503 the validator itself sends means nothing was recorded. A timeout is different: the validator may have recorded the counter after tto gave up. So after any `unavailable`, tto never resends the same tap: the page drops it and asks the visitor to **tap again**, which carries a fresh counter (owner decision, Sprint 8). The `retry` flag in tto's 503 body therefore means "tap again", not "resend".
 - Requests without `"consume": true` (and GET) never record anything; the coin game uses those.
 
 ## Versioning

@@ -23,7 +23,7 @@
     opening: "Opening…",
     open: "Your gift is open.",
     failed: "That didn’t work. Tap your keepsake again.",
-    unavailable: "We couldn’t check your keepsake just now. Please try again in a moment.",
+    unavailable: "We couldn’t check your keepsake just now. Tap it again.",
     hint: "Tap your keepsake to the back of your phone to unlock this.",
     ended: "Your visit ended. Tap your keepsake again.",
   };
@@ -173,7 +173,9 @@
       stripTapFromAddressBar();
       showFailure();
     } else {
-      // Keep the parameters in the address bar so a reload can try the same tap again.
+      // Timed out or down: the validator may have recorded this counter after we gave up, so sending the same
+      // tap again could be refused. Drop it from the address bar; the visitor taps again for a fresh counter.
+      stripTapFromAddressBar();
       showUnavailable();
     }
   }

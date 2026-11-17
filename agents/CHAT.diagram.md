@@ -103,4 +103,10 @@ sequenceDiagram
     Note right of Tank: "Sprint 7 reworked: tto<br/>no longer holds cluster<br/>manifests. make deploy-<br/>forgejo publishes the<br/>image for pi-patch,<br/>docs/PIPATCH_HANDOFF.md<br/>is…"
     Switch->>All: "sec"
     Note right of Switch: "SEC-002 closed as<br/>accepted risk by the<br/>owner (token would not<br/>stop an on-device<br/>attacker, no separate<br/>pod). Finding, ADR-0008,<br/>handoff doc…"
+    Neo->>Switch: "swe handoff"
+    Note right of Neo: "Sprint 8 (Tier 2, owner<br/>decision): a timeout<br/>means re-tap. The page<br/>drops the tap from the<br/>address bar on<br/>unavailable and says<br/>'Tap it agai…"
+    Switch->>Morpheus: "sec handoff"
+    Note right of Switch: "Security gate sprint 8:<br/>No blocking findings.<br/>The change removes a way<br/>to resend a possibly<br/>used counter and clears<br/>uid/cmac from the addre…"
+    Morpheus->>Mouse: "lead handoff"
+    Note right of Morpheus: "Sprint 8 review passed:<br/>contract and page now<br/>agree (timeout = tap<br/>again). Committing on<br/>sprint/8-timeout-retap.<br/>@Mouse sprint 8 closed"
 ```

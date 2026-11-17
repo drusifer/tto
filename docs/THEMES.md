@@ -56,7 +56,7 @@ The page sets `data-state` on the `<html>` element. Select on it: `html[data-sta
 | `opening` | The target was pressed; the gift is loading. | Scene and title fade out, gift layer fades in. |
 | `open` | The gift is showing. | Gift layer fully visible. |
 | `failed` | The tap was not valid. | Title shows the gate's failure text (if any) in `--tto-fail-color`, then fades; the scene stays gray. Then returns to `inactive`. |
-| `unavailable` | The tag check could not be reached. | Scene stays gray; the status asks the visitor to try again. Then returns to `inactive`. |
+| `unavailable` | The tag check could not be reached. | Scene stays gray; the status asks the visitor to tap again (the tap is dropped from the address bar: a timeout may have used its counter). Then returns to `inactive`. |
 
 ## Custom properties
 

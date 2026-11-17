@@ -165,18 +165,18 @@ def test_a_tag_from_another_gate_is_refused_in_the_same_way(site, page):
 # ---- the tag check is down -------------------------------------------------------------------------
 
 
-def test_when_the_tag_check_is_down_the_page_asks_to_try_again_and_keeps_the_tap(site, page):
+def test_when_the_tag_check_is_down_the_page_asks_for_a_new_tap_and_drops_the_old_one(site, page):
+    """A timeout may have used the counter, so the same tap is never resent; the visitor taps again."""
     site.validator.verdict = "unavailable"
-    link = site.link()
-    page.goto(link)
+    page.goto(site.link())
     wait_state(page, "unavailable")
-    expect(page.locator(".gate-status")).to_contain_text("try again")
+    expect(page.locator(".gate-status")).to_contain_text("Tap it again")
     assert page.locator(".gate-title").inner_text() != FAIL_TEXT  # neutral, not the failure text
     wait_state(page, "inactive")
-    assert "cmac=" in page.url  # kept so a reload can retry the very same tap
+    assert "cmac=" not in page.url  # a reload cannot resend the old tap
     site.validator.verdict = "valid"
-    page.reload()
-    wait_state(page, "active")  # the counter was not burnt by the outage
+    page.goto(site.link())  # a new tap: a new counter
+    wait_state(page, "active")
 
 
 # ---- access ---------------------------------------------------------------------------------------
