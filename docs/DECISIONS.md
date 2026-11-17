@@ -1,5 +1,16 @@
 # Decisions
 
+## ADR-0008: tto deploys the shared validator; it does not copy it
+
+*   **Status**: Accepted (2026-11-17, owner). Supersedes ADR-0007; ADR-0006 and the contract stand.
+*   **Related**: ADR-0006, ADR-0007; `docs/VALIDATOR_CONTRACT.md`; `~/Projects/GlobalHeadsOrTails/tag_validator_service`
+
+**Context.** ADR-0007 bundled a copy of the validator (CMAC, key CSV, SQLite counters) in this repo to avoid depending on the shared service. The owner does not want duplicated code: tto should include a deployment of the validator, not a copy of it.
+
+**Decision.** `src/tto_validator/`, its tests, `make run-validator` and the `cryptography` dependency are removed. The `consume` feature is implemented once, in `tag_validator_service` (on `GlobalHeadsOrTails` main, 0.2.0). tto's deployment runs that service's image beside tto; tto talks to it only over the HTTP contract.
+
+**Consequences.** Good: one CMAC implementation, one place to fix it; tto's runtime dependencies shrink. Bad: the shared validator's `consume` build must be rolled out before tto (an older validator makes every tap a 503, by design); the shared service keeps counters in Kubernetes Secrets, so it needs the cluster; tto's own test suite no longer exercises a real validator end to end (that coverage is the shared repo's `tests/test_consume.py`); the deployment form (compose or k8s manifests) is still to be written.
+
 ## ADR-0001: Gate-scoped signed session cookie after a verified tap
 
 *   **Status**: Accepted (Sprint 1, 2026-11-11)
@@ -65,7 +76,7 @@ The gated content shows in an iframe loaded only after the visitor presses Open.
 
 ## ADR-0007: tto ships its own validator as a separate process (sidecar)
 
-*   **Status**: Accepted (Sprint 5, 2026-11-17). Supersedes the "shared validator" assumption in ADR-0006; the contract (ADR-0006) is unchanged.
+*   **Status**: Superseded by ADR-0008 (2026-11-17); the bundled code was removed.
 *   **Related**: ADR-0001, ADR-0006; `docs/VALIDATOR_CONTRACT.md`
 
 **Context.** ADR-0006 moved counting into the shared GlobalHeadsOrTails validator, which keeps keys and counters in Kubernetes Secrets, is shared with the coin game, and has an unauthenticated key-management API. Getting tto working then depended on changing, building and deploying that shared service first.

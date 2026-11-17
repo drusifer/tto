@@ -1,4 +1,4 @@
-.PHONY: run-validator image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -60,10 +60,6 @@ security-scan: security-scan-secrets security-scan-python ## Run all security sc
 run: ## Dev server from TTO_* environment variables; ARGS="--port 8081"
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
 	$(UV) run --no-sync python -m tto serve $(ARGS)
-
-run-validator: ## tto's own validator on 127.0.0.1:8082 from TTO_VALIDATOR_KEYS (CSV) and TTO_VALIDATOR_DB
-	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
-	$(UV) run --no-sync python -m tto_validator serve $(ARGS)
 
 demo: ## Local demo: sample album + stand-in checker on 127.0.0.1 (NOT FOR PRODUCTION)
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }

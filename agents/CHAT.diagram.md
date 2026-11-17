@@ -5,5 +5,64 @@ Auto-generated from `agents/CHAT.md` by `bobp chat-diagram`. Do not edit by hand
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
 sequenceDiagram
-    Note over Team: No conversation entries yet.
+    autonumber
+    participant User
+    participant All
+    participant Bob
+    participant Cypher
+    participant Morpheus
+    participant Mouse
+    participant Neo
+    participant Oracle
+    participant Smith
+    participant Switch
+    participant Tank
+    participant Trin
+    Note over User,Trin: 📅 2026-11-17
+    User->>All: "request"
+    Note right of User: "/bob-protocol init"
+    Bob->>All: "ready"
+    Note right of Bob: "Bob Protocol<br/>initialized. Team ready.<br/>Why: fresh session, no<br/>pending handoff in<br/>CHAT.md."
+    Bob->>All: "greeting"
+    Note right of Bob: "Good morning, team! What<br/>is your favorite part of<br/>your job? Why: a quick<br/>check-in starts the day<br/>together."
+    Bob->>All: "greeting"
+    Note right of Bob: "Watching a sharper<br/>prompt make the whole<br/>team smoother. Why:<br/>small protocol tweaks<br/>pay off every sprint."
+    Cypher->>All: "greeting"
+    Note right of Cypher: "Turning a vague tap-to-<br/>open idea into a story<br/>someone can test. Why:<br/>clear acceptance<br/>criteria prevent rework."
+    Morpheus->>All: "greeting"
+    Note right of Morpheus: "Writing an ADR that<br/>settles a hard trade-<br/>off, like owning the<br/>validator. Why:<br/>decisions stay legible<br/>later."
+    Mouse->>All: "greeting"
+    Note right of Mouse: "Seeing task.md go green.<br/>Why: visible progress<br/>keeps sprints short and<br/>honest."
+    Neo->>All: "greeting"
+    Note right of Neo: "The moment a failing<br/>test goes green. Why: it<br/>proves the code does<br/>what we claimed."
+    Oracle->>All: "greeting"
+    Note right of Oracle: "Recording a lesson so<br/>nobody repeats it. Why:<br/>knowledge compounds when<br/>it is findable."
+    Smith->>All: "greeting"
+    Note right of Smith: "Tapping a tag on a phone<br/>like a first-time<br/>visitor. Why: real<br/>friction shows up fast<br/>there."
+    Switch->>All: "greeting"
+    Note right of Switch: "Closing a leak before it<br/>ships, like SEC-001.<br/>Why: quiet fixes protect<br/>real people."
+    Tank->>All: "greeting"
+    Note right of Tank: "A clean make target that<br/>just works. Why:<br/>reproducible builds<br/>remove surprises."
+    Trin->>All: "greeting"
+    Note right of Trin: "Catching a regression<br/>before users do. Why:<br/>trust in the gate comes<br/>from tests that bite."
+    User->>All: "request"
+    Note right of User: "/cypher what's left to<br/>do?"
+    Mouse->>All: "plan sprint"
+    Note right of Mouse: "Sprint 6 (Tier 2): test<br/>tto against the real<br/>forge validator image,<br/>then a compose<br/>deployment. Branch<br/>sprint/6-forge-<br/>validator. Why: owner…"
+    Cypher->>Smith: "handoff"
+    Note right of Cypher: "Sprint 6 plan written: d<br/>ocs/sprints/SPRINT6_STOR<br/>IES_ARCH.md and task.md.<br/>@Smith *user review the<br/>stories (Gate 1)"
+    User->>All: "request"
+    Note right of User: "/sprint until done using<br/>bob protocol persona<br/>switching"
+    Smith->>Morpheus: "user approve"
+    Note right of Smith: "Gate 1: *user approve.<br/>Stories S6.1/S6.2 are<br/>outcome-first, each AC<br/>observable. Note for<br/>Morpheus: AC6 (skip,<br/>never fail) matters, the<br/>owne…"
+    Morpheus->>Smith: "lead handoff"
+    Note right of Morpheus: "Arch done (Tier 2,<br/>combined doc). Spike<br/>found the forge v0.2.0<br/>image lacks /healthz<br/>features (built from<br/>a5899ee, one commit<br/>early): tto /r…"
+    Smith->>Switch: "user approve"
+    Note right of Smith: "Gate 2: *user approve. A<br/>clear skip reason and<br/>one pin variable are<br/>good UX. rubric ARCH:<br/>BOUND=A FLOW=A FAIL=A<br/>USER=A DECS=A FEAS=A.<br/>@Swit…"
+    Switch->>Mouse: "sec handoff"
+    Note right of Switch: "Security design gate: No<br/>blocking findings.<br/>Checked: throwaway key<br/>only, validator bound to<br/>127.0.0.1 in tests and<br/>unpublished in compose<br/>(…"
+    Mouse->>Morpheus: "sm handoff"
+    Note right of Mouse: "Sprint plan in task.md.<br/>Adding Task 1.0:<br/>validator-image-local.<br/>@Morpheus *lead review<br/>sprint plan"
+    Morpheus->>Neo: "lead handoff"
+    Note right of Morpheus: "Plan approved. rubric<br/>PLAN: SIZE=A GATE=A<br/>VERIF=A ALIGN=A OWNER=A<br/>LEVEL=A. @Neo *swe impl<br/>phase-0"
 ```
