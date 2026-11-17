@@ -128,8 +128,40 @@ tests/test_validator.py ................                                 [100%]
  Plan approved. rubric PLAN: SIZE=A GATE=A VERIF=A ALIGN=A OWNER=A LEVEL=A. @Neo *swe impl phase-0
 
 ---
-[<small>2026-11-17 10:30:09</small>] [**make**]->[**all**] *build*:
+[<small>2026-11-17 10:33:48</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make validator-image-local | /home/drusifer/.t3/projects/tto/build/build.out
+[notice] A new release of pip is available: 24.0 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+
+---
+[<small>2026-11-17 10:39:26</small>] [**Tank**]->[**Neo**] *devops handoff*:
+ Published tag-validator-v0.2.1 to Forgejo (digest sha256:05ffcea4...0114); /healthz advertises consume. Bumped GlobalHeadsOrTails to 0.2.1 (commit c0d6323, tag tag-validator-v0.2.1, not pushed). Validator image only; game-server not touched. tto pin moved. @Neo *swe impl phase-1
+
+---
+[<small>2026-11-17 10:40:36</small>] [**make**]->[**all**] *build*:
  Build PASSED | make test | /home/drusifer/.t3/projects/tto/build/build.out
 tests/test_validator.py ................                                 [100%]
 
-============================= 326 passed in 3.14s ==============================
+====================== 326 passed, 5 deselected in 3.09s =======================
+
+---
+[<small>2026-11-17 10:40:44</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Phase 1 impl done: tests/forge (5 tests), make test-forge, validator-image-local, VALIDATOR_IMAGE pinned to v0.2.1 digest. 5 pass against the published image; make test 326 unchanged. @Trin *qa uat phase-1
+
+---
+[<small>2026-11-17 10:40:47</small>] [**Trin**]->[**Switch**] *qa handoff*:
+ UAT phase 1 passed: AC1-AC7 (image pulled by digest; ready 200; genuine/replay/earlier/later; forged does not burn; stopped is 503; unset or unpullable image skips with a reason; throwaway key only). Found: a request in flight when the validator is slow can be recorded after tto times out (see backlog). @Switch *sec review phase-1
+
+---
+[<small>2026-11-17 10:40:51</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/.t3/projects/tto/build/build.out
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+
+---
+[<small>2026-11-17 10:40:57</small>] [**Switch**]->[**Morpheus**] *sec handoff*:
+ Security gate phase 1: No blocking findings. Checked: throwaway key only (gitleaks clean), container bound to 127.0.0.1 on a random port and removed after the run, image pinned by digest, no push, new dependency cryptography is dev-only; pip-audit clean. Note: the validator's key-import route is unauthenticated; fine for a loopback test container, never publish it. @Morpheus *lead review phase-1
+
+---
+[<small>2026-11-17 10:40:58</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
+ Phase 1 review passed. Tests drive the real image and fail loudly if it predates features. Backlog item added for the timeout-burn finding. Committing. @Neo *swe impl phase-2

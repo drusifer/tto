@@ -1,4 +1,4 @@
-.PHONY: image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: validator-image-local test-forge image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -15,6 +15,25 @@ install-browser: ## Download Chromium for the e2e tests (network; once per machi
 test-e2e: ## Run the real-browser tests (needs 'make install-browser'); ARGS="-k name"
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
 	$(UV) run --no-sync pytest e2e $(ARGS)
+
+# The shared tag validator tto is deployed with (ADR-0008). Pinned by digest; move the pin in this one place.
+# tag-validator-v0.2.1 is the first build whose /healthz advertises `features: ["consume"]` (v0.2.0 does not,
+# so tto reports not ready against it). To test an unpublished build: make validator-image-local, then
+# VALIDATOR_IMAGE=localhost/tag-validator-service:<ref>.
+VALIDATOR_IMAGE ?= forge.pi-patch.lan/pi-patch/tag-validator-service@sha256:05ffcea4fd6ae5427a997dc57c18493597d9200779599d6e5115dec196620114
+VALIDATOR_SRC ?= $(HOME)/Projects/GlobalHeadsOrTails
+VALIDATOR_REF ?= 070e6d0
+VALIDATOR_LOCAL ?= localhost/tag-validator-service:$(VALIDATOR_REF)
+
+validator-image-local: ## Build the shared validator image from VALIDATOR_SRC at VALIDATOR_REF (no push)
+	@d=$$(mktemp -d) && trap 'rm -rf "$$d"' EXIT && \
+	git -C "$(VALIDATOR_SRC)" archive $(VALIDATOR_REF) tag_validator_service | tar -x -C "$$d" && \
+	docker build -t $(VALIDATOR_LOCAL) "$$d/tag_validator_service" && \
+	echo "built $(VALIDATOR_LOCAL); use: make test-forge VALIDATOR_IMAGE=$(VALIDATOR_LOCAL)"
+
+test-forge: ## Run tto against the real validator image (VALIDATOR_IMAGE); skips if no container engine or image
+	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
+	TTO_VALIDATOR_IMAGE=$(VALIDATOR_IMAGE) $(UV) run --no-sync pytest tests/forge -m forge -rs $(ARGS)
 
 lint: ## Static checks, no file changes
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }

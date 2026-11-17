@@ -12,6 +12,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "cryptography>=50.0.2",
     "pip-audit>=2.10.1",
     "playwright>=1.65.2",
     "pytest>=8.3",
@@ -28,6 +29,8 @@ packages = ["src/tto"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not forge'"
+markers = ["forge: runs tto against the real validator container image (make test-forge)"]
 
 [tool.ruff]
 line-length = 110
