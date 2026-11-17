@@ -37,6 +37,17 @@ TTO_CONFIG=/etc/tto/gates.yaml TTO_SESSION_SECRET=<32+ characters> TTO_TAG_VALID
 
 tto's `/readyz` is 503 until the validator answers and advertises `consume`. Only tto should reach the validator. `docs/VALIDATOR_CONTRACT.md` is the interface between the two.
 
+### Both together on your machine (compose)
+
+```sh
+make compose-up      # builds tto, pulls the pinned validator image, imports throwaway keys, serves 127.0.0.1:8080
+make compose-tap     # prints a valid tap link for the demo gate (open it, once)
+make compose-smoke   # forged, genuine, replay, earlier and later counters
+make compose-down
+```
+
+The validator image is pinned by digest in the `Makefile` (`VALIDATOR_IMAGE`). The validator is not published on any port. Keys are random, live in `build/compose/` (git-ignored) and are re-imported on every `up`, because the validator's in-memory store starts empty. Needs `docker compose` (with podman: `systemctl --user start podman.socket`) and access to `forge.pi-patch.lan`. `make test-forge` runs the automated version of the same checks against the image.
+
 tto needs `TTO_CONFIG` (path to a `gates.yaml`), `TTO_SESSION_SECRET` (32+ characters) and `TTO_TAG_VALIDATOR_URL`. Gate content and `gates.yaml` stay out of git.
 
 ```yaml

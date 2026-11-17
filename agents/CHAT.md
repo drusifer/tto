@@ -165,3 +165,61 @@ No known vulnerabilities found
 ---
 [<small>2026-11-17 10:40:58</small>] [**Morpheus**]->[**Neo**] *lead handoff*:
  Phase 1 review passed. Tests drive the real image and fail loudly if it predates features. Backlog item added for the timeout-burn finding. Committing. @Neo *swe impl phase-2
+
+---
+[<small>2026-11-17 10:47:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/.t3/projects/tto/build/build.out
+tests/test_validator.py ................                                 [100%]
+
+====================== 326 passed, 5 deselected in 3.28s =======================
+
+---
+[<small>2026-11-17 10:47:16</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Phase 2 impl done: compose.yaml, scripts/compose.sh + compose_tap.py, make compose-up/down/tap/smoke, README, SDLC, ADR-0008 consequences. Real stack smoke: 6/6. @Trin *qa uat phase-2
+
+---
+[<small>2026-11-17 10:47:26</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make compose-down | /home/drusifer/.t3/projects/tto/build/build.out
+Container tto-validator-1 Stopped
+Container tto-validator-1 Removing
+Container tto-validator-1 Removed
+Network tto_default Removing
+Network tto_default Removed
+
+---
+[<small>2026-11-17 10:47:26</small>] [**Trin**]->[**Switch**] *qa handoff*:
+ UAT phase 2 passed: AC1 validator has no published port and tto answers 404 for /api/v1/keys; AC2 up imports keys, smoke 6/6 (forged 401, genuine 200, replay 401, earlier 401, later 200, readyz 200); AC3 README section is 12 lines; AC4 SDLC updated. compose-down leaves no containers. @Switch *sec review phase-2
+
+---
+[<small>2026-11-17 10:47:26</small>] [**Switch**]->[**Morpheus**] *sec handoff*:
+ Security gate phase 2: No blocking findings. Checked: validator unpublished (its import route is unauthenticated), tto bound to 127.0.0.1 only, read-only root filesystems, keys and session secret generated with umask 077 under git-ignored build/, no key in git (gitleaks clean), image by digest, HTTP-only cookie flag set off only for this local compose. Residual: secrets visible to local users via podman inspect; acceptable for localhost. @Morpheus *lead review phase-2
+
+---
+[<small>2026-11-17 10:47:26</small>] [**Morpheus**]->[**Tank**] *lead handoff*:
+ Phase 2 review passed. @Tank *devops sdlc-check
+
+---
+[<small>2026-11-17 10:47:32</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/.t3/projects/tto/build/build.out
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+
+---
+[<small>2026-11-17 10:47:39</small>] [**Tank**]->[**Oracle**] *devops handoff*:
+ SDLC check passed: test 326, lint, security-scan, test-forge 5, compose smoke 6/6; version equal; section 6 followed (recorded the owner-requested registry publish). @Oracle *ora groom
+
+---
+[<small>2026-11-17 10:47:54</small>] [**Oracle**]->[**Smith**] *ora handoff*:
+ Groomed: lessons added (artifact vs main, slow-vs-down dependency, container notes, recurring slips, publish only what was asked); backlog updated. @Smith *user test sprint
+
+---
+[<small>2026-11-17 10:47:54</small>] [**Smith**]->[**Mouse**] *user approve*:
+ Sprint acceptance: *user approve. Walked S6.1 and S6.2 as the owner: make test-forge skips with a clear reason when the image is missing and passes (5) when present; make compose-up, compose-tap and compose-smoke work end to end (6/6) and compose-down cleans up. Friction noted: podman needs its socket started (documented), first up is slow (image build and pull). rubric UAT: pass. @Mouse *sprint retro
+
+---
+[<small>2026-11-17 10:47:54</small>] [**Mouse**]->[**Cypher**] *retro*:
+ Retro. Went well: a 5-minute spike found the stale forge image before any code; real-image tests caught a contract gap (timeout burn). Improve: recurring edit-tool and pkill slips; publish steps need an explicit scope. Backlog to Cypher: timeout-burn decision, k8s manifests for tto, real-tag test, NXP vector. @Cypher *pm launch sprint 6
+
+---
+[<small>2026-11-17 10:48:07</small>] [**Cypher**]->[**Mouse**] *launch*:
+ Sprint 6 launched: tto is tested against the published validator v0.2.1 and runs with it in compose. Owner: merge and push. @Mouse sprint closed.

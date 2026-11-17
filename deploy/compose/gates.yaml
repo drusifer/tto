@@ -1,0 +1,5 @@
+gates:
+  album:
+    root: /data/gates/album
+    tags:
+      "043F13E2151990": "Compose demo tag"

@@ -1,0 +1,39 @@
+# tto and the shared tag validator, side by side, for local use (ADR-0008). Use `make compose-up`.
+# It sets VALIDATOR_IMAGE (pinned by digest in the Makefile), TTO_IMAGE and TTO_SESSION_SECRET, imports the
+# tag keys, and prints the URL. HTTP only: TTO_COOKIE_SECURE=0, so this is for localhost, never a server.
+services:
+  validator:
+    image: ${VALIDATOR_IMAGE:?use make compose-up}
+    command:
+      - gunicorn
+      - --bind=0.0.0.0:8080
+      - --workers=1  # the in-memory store is per process
+      - --worker-tmp-dir=/tmp
+      - tag_validator.api.app:create_app()
+    environment:
+      HOME: /tmp  # gunicorn writes a control socket under $HOME, and the root filesystem is read-only
+      SECRET_STORE_BACKEND: memory  # keys and counters are lost on restart; `make compose-up` re-imports keys
+    read_only: true
+    tmpfs: [/tmp]
+    # No `ports:`. Its key-import route has no authentication, so only tto (on this network) may reach it.
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=2)\""]
+      interval: 2s
+      retries: 30
+
+  tto:
+    image: ${TTO_IMAGE:?use make compose-up}
+    depends_on:
+      validator:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TTO_SESSION_SECRET: ${TTO_SESSION_SECRET:?use make compose-up}
+      TTO_TAG_VALIDATOR_URL: http://validator:8080
+      TTO_COOKIE_SECURE: "0"
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - ./deploy/compose/gates.yaml:/etc/tto/gates.yaml:ro
+      - ./deploy/compose/gates:/data/gates:ro

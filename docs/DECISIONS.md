@@ -9,7 +9,7 @@
 
 **Decision.** `src/tto_validator/`, its tests, `make run-validator` and the `cryptography` dependency are removed. The `consume` feature is implemented once, in `tag_validator_service` (on `GlobalHeadsOrTails` main, 0.2.0). tto's deployment runs that service's image beside tto; tto talks to it only over the HTTP contract.
 
-**Consequences.** Good: one CMAC implementation, one place to fix it; tto's runtime dependencies shrink. Bad: the shared validator's `consume` build must be rolled out before tto (an older validator makes every tap a 503, by design); the shared service keeps counters in Kubernetes Secrets, so it needs the cluster; tto's own test suite no longer exercises a real validator end to end (that coverage is the shared repo's `tests/test_consume.py`); the deployment form (compose or k8s manifests) is still to be written.
+**Consequences.** Good: one CMAC implementation, one place to fix it; tto's runtime dependencies shrink. Bad: the shared validator's `consume` build must be rolled out before tto (an older validator makes every tap a 503, by design); the shared service keeps counters in Kubernetes Secrets, so it needs the cluster; tto's default test suite no longer exercises a real validator (Sprint 6 added `make test-forge`, which runs tto against the published image, and `compose.yaml` for local use); Kubernetes manifests for tto are still to be written. The published `v0.2.0` image predated `/healthz` features, so tto could not be ready against it; `v0.2.1` fixed that and is the pin.
 
 ## ADR-0001: Gate-scoped signed session cookie after a verified tap
 

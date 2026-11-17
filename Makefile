@@ -1,4 +1,4 @@
-.PHONY: validator-image-local test-forge image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: compose-up compose-down compose-tap compose-smoke validator-image-local test-forge image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -30,6 +30,18 @@ validator-image-local: ## Build the shared validator image from VALIDATOR_SRC at
 	git -C "$(VALIDATOR_SRC)" archive $(VALIDATOR_REF) tag_validator_service | tar -x -C "$$d" && \
 	docker build -t $(VALIDATOR_LOCAL) "$$d/tag_validator_service" && \
 	echo "built $(VALIDATOR_LOCAL); use: make test-forge VALIDATOR_IMAGE=$(VALIDATOR_LOCAL)"
+
+compose-up: image ## Start tto and the validator (VALIDATOR_IMAGE) on 127.0.0.1:8080 with throwaway keys
+	VALIDATOR_IMAGE=$(VALIDATOR_IMAGE) TTO_IMAGE=$(IMAGE):$(VERSION) bash scripts/compose.sh up
+
+compose-down: ## Stop and remove the compose stack
+	bash scripts/compose.sh down
+
+compose-tap: ## Print a valid tap link for the running stack
+	$(UV) run --no-sync python scripts/compose_tap.py link
+
+compose-smoke: ## Check the running stack: forged, genuine, replay, earlier and later counters
+	$(UV) run --no-sync python scripts/compose_tap.py smoke
 
 test-forge: ## Run tto against the real validator image (VALIDATOR_IMAGE); skips if no container engine or image
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
