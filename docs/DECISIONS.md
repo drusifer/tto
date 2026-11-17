@@ -63,6 +63,19 @@ The gated content shows in an iframe loaded only after the visitor presses Open.
 
 **Consequences.** A copied or replayed link opens nothing and a lost response costs one more tap. A script-running link scanner could use a counter before the person does (they tap again). CMAC validation stays at the validator; counter tracking there is a backlog item that would let tto drop its own table. *(Done in Sprint 3: ADR-0006.)*
 
+## ADR-0007: tto ships its own validator as a separate process (sidecar)
+
+*   **Status**: Accepted (Sprint 5, 2026-11-17). Supersedes the "shared validator" assumption in ADR-0006; the contract (ADR-0006) is unchanged.
+*   **Related**: ADR-0001, ADR-0006; `docs/VALIDATOR_CONTRACT.md`
+
+**Context.** ADR-0006 moved counting into the shared GlobalHeadsOrTails validator, which keeps keys and counters in Kubernetes Secrets, is shared with the coin game, and has an unauthenticated key-management API. Getting tto working then depended on changing, building and deploying that shared service first.
+
+**Options.** (1) Shared validator (ADR-0006). (2) Validator as an in-process library in tto (tto would hold the keys). (3) tto's own validator as a second process beside tto, same HTTP contract.
+
+**Decision.** Option 3, chosen by the owner. `src/tto_validator/` is a small service in this repo: it verifies the SDM CMAC (ported from the shared validator, pinned by vectors computed with it), reads tag keys from the provisioner's CSV (`uid`, `sdm_mac_key` only), and records used counters in SQLite (strictly increasing, `BEGIN IMMEDIATE`). It answers exactly the contract tto already uses, so the tto client did not change. It has no key-management route, listens on loopback by default, and tto reaches it only through `TTO_TAG_VALIDATOR_URL`. tto never reads the key file.
+
+**Consequences.** Good: no cross-repo rollout order; no Kubernetes API or RBAC; key isolation between the tto process (which serves gate content) and the keys is kept; the admin-API exposure of the shared validator does not apply. Bad: the CMAC code is now duplicated (kept honest by test vectors, but a fix in one place must be copied); the key file and `counters.db` are state tto's deployment must provide and keep (a lost counter database lets old taps work once more); `cryptography` becomes a runtime dependency; two processes to run and monitor. The shared validator's `consume` feature stays available for others.
+
 ## ADR-0006: The tag-validator records used counters; tto keeps no replay store
 
 *   **Status**: Accepted (Sprint 3, 2026-11-16)

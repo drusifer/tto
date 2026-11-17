@@ -20,7 +20,7 @@ The gate page ships JavaScript (`src/tto/web/`, Sprint 2). It has no linter or u
 
 Other required tools: `gitleaks` — secret scanning — install from its releases (`~/.local/bin/gitleaks` here); `uv` — installed per user (`~/.local/bin/uv`), not by `make install`; `make` — OS package; `bobp` — agent CLI, used only by agents; `docker` (here `podman` with the docker emulation shim) — only for the container targets `image`, `image-check` and `export-image`, which `make install` does not need.
 
-**External dependency:** the in-cluster tag-validator (`GlobalHeadsOrTails/tag_validator_service`), reached over HTTP. The interface is `docs/VALIDATOR_CONTRACT.md`; tto needs a validator that advertises `consume` on `/healthz`, and its `/readyz` is 503 until it does.
+**Bundled validator (Sprint 5, ADR-0007):** this repo ships a second package, `src/tto_validator/`, run as its own process beside tto. It adds one runtime dependency, `cryptography` (AES-CMAC; has aarch64 wheels). tto reaches it over HTTP per `docs/VALIDATOR_CONTRACT.md`; tto's `/readyz` is 503 until it answers and advertises `consume`. The shared validator in `GlobalHeadsOrTails` satisfies the same contract and can be used instead. Runtime state outside git: the tag key CSV (`TTO_VALIDATOR_KEYS`) and the counter database (`TTO_VALIDATOR_DB`).
 
 ## 2. Setup
 
@@ -50,6 +50,7 @@ The Makefile is the contributor entry point; recipes call native tools. Agents r
 | `image-check` | `scripts/image-check.sh` | builds, then boots the image read-only as uid 10001 with a temporary `gates.yaml` and checks `/healthz`, `/readyz` (503 with no validator), the gate page, shell assets, gated content (401) and that tap query strings stay out of the access log. **Slow (minutes) and needs a container engine: run it at release or when `Dockerfile`/`scripts/image-check.sh` changes, not every phase.** |
 | `export-image` | `docker save` after `image-check` | writes `dist/tto-<version>.tar` for the pi-patch Forgejo registry (`forgejo-publish.sh image`) |
 | `run` | `python -m tto serve $(ARGS)` | dev server; reads `TTO_*` env (see `docs/sprints/USER_STORIES_SPRINT1.md` §5); production uses `gunicorn "tto.app:create_app()"` |
+| `run-validator` | `python -m tto_validator serve $(ARGS)` | tto's own validator on 127.0.0.1:8082; needs `TTO_VALIDATOR_KEYS` (CSV with `uid`, `sdm_mac_key`) and optionally `TTO_VALIDATOR_DB`; production uses `gunicorn "tto_validator.app:create_app()"` |
 | `demo` | `python -m tto demo $(ARGS)` | two sample gates (plain and keepsake themes) + dev stand-in checker, loopback only; prints a valid and an altered tap link per gate |
 | `clean` | removes `dist/ build/ .demo/` and caches | keeps the environment |
 | `distclean` | `clean` + removes `.venv/` | |
@@ -121,7 +122,7 @@ is reported to Tank so one of them gets fixed.
 
 ## 8. CI / deploy
 
-No CI; everything runs locally. Deploying means: (1) the validator is rolled out first (a tto that cannot see `consume` reports not ready and answers every tap with 503, by design); (2) the tto image is published to Forgejo; (3) the Helm chart and playbook in `pi-patch/cluster` (outside this repo) deploy it, with the gates mounted read-only. nginx must route `/g/` and `/_tto/` and must not log query strings. Probes: liveness `/healthz` (never calls the validator), readiness `/readyz`. CI, when added, must call the same `make` targets as section 5.
+No CI; everything runs locally. Deploying means: (1) the validator the tto instance points at is up first (tto, whose validator is unreachable or cannot `consume`, reports not ready and answers every tap with 503, by design; with the bundled validator this is the sidecar beside tto, with its key CSV and counter database on a volume); (2) the tto image is published to Forgejo; (3) the Helm chart and playbook in `pi-patch/cluster` (outside this repo) deploy it, with the gates mounted read-only. nginx must route `/g/` and `/_tto/` and must not log query strings. Probes: liveness `/healthz` (never calls the validator), readiness `/readyz`. CI, when added, must call the same `make` targets as section 5.
 
 ## 9. Known deviations
 
@@ -129,7 +130,9 @@ No CI; everything runs locally. Deploying means: (1) the validator is rolled out
 - Runtime dependencies (Flask, Gunicorn) are third-party, unlike gsworks' stdlib-only gateway; this is the user's decision.
 - `pip-audit --no-deps` runs without hash-pinning (uv export uses `--no-hashes`); accepted because the audit input is the committed lockfile.
 - The container targets exist (section 3) but `image-check` has **not yet passed on this host**: two defects were found and fixed by reading the output (a venv built at the wrong path, and a SIGPIPE under `pipefail` in the log assertion), and the check was deliberately not re-run because it takes minutes. Treat the image as unverified until it passes once. The host runs podman behind a docker emulation shim; behaviour under real Docker is untested.
-- No Helm chart, Kubernetes manifests or Forgejo publish target exist in this repo yet; the validator's `consume` change is merged on local `main` in `GlobalHeadsOrTails` but not pushed, built or deployed.
+- No Helm chart, Kubernetes manifests or Forgejo publish target exist in this repo yet; the validator's `consume` change is merged on local `main` in `GlobalHeadsOrTails` but not pushed, built or deployed. The image's default command runs tto only; running the bundled validator in a container (second container or command) is not set up.
+- The bundled validator was exercised with two real gunicorn processes (two workers each) and curl on this host, and by `tests/test_stack.py`, but never with a real NTAG 424 tag or the real provisioner CSV. Its CMAC code is a port; correctness against real tags rests on vectors computed with the shared validator, not on NXP's published vectors.
+- `pyproject.toml` was edited with `sed -i` in Sprint 5 (rule 11 again).
 - The Kubernetes counter store in the validator is tested against a fake API only, never a real cluster; the real-tag end-to-end test (backlog) has not been run.
 - 2026-11-16/17: at the owner's explicit instruction ("you merge and commit", "push main") an agent fast-forwarded local `main` to Sprint 2 and Sprint 3 in tto and Sprint 3's validator branch in `GlobalHeadsOrTails`; an agent also created the private GitHub repo `drusifer/tto` and pushed `main` and both earlier sprint branches (`origin` did not exist). Section 6 reserves these to the user; each was an explicit one-off instruction. Agents also committed in a second repository (`GlobalHeadsOrTails`, branches `sprint/validator-consume` and `sprint/validator-features`) with the owner's approval, outside this repo's own flow.
 - Sprint 3 and 4 again used a heredoc to create files and `sed -i` once to edit one, against `AGENTS.md` rule 11 (Edit/Write only); results were checked by tests. Agent security and code reviews are written by the same agent in persona voice, not independent.
@@ -155,7 +158,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
 7. `git diff main...HEAD -- pyproject.toml uv.lock` is explained by the sprint's tasks, and the two version strings in section 7 match.
 
 ---
-*Last verified: 2026-11-16 against Sprint 4 in progress (branch sprint/4-packaging), by Tank: `bobp make test` (326) and `bobp make lint` pass. NOT re-run this edit: `make distclean && make install`, `make test-e2e` (last passed 30 on Sprint 3), `make security-scan` (last passed on Sprint 3) and `make image-check` (never passed yet; see section 9). Versions equal (0.1.0).*
+*Last verified: 2026-11-17 against Sprint 5 (branch sprint/5-bundled-validator), by Tank: `bobp make test` (390) and `bobp make lint` pass; `make security-scan` passes (no leaks, no known vulnerabilities, with `cryptography` added); a two-process gunicorn smoke passed. NOT re-run: `make distclean && make install`, `make test-e2e` (last passed 30 on Sprint 3; the gate page is unchanged) and `make image-check` (never passed yet; see section 9). Versions equal (0.1.0).*
 
 <!-- RUBRIC-START -->
 ## Check — SDLC

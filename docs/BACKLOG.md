@@ -3,7 +3,8 @@
 Owner: Cypher. Ordered roughly by when it is likely to matter. Items name where they came from.
 
 ## Next candidates
-- **Merge and deploy the validator change** (Sprint 3, owner): `GlobalHeadsOrTails` branch `sprint/validator-consume` (one local commit, not pushed) adds `consume:true`. It must be merged, built and rolled out **before** tto is deployed, or every tap is a 503 by design (ADR-0006). The coin game is unaffected.
+- **Real tag test with the bundled validator** (Sprint 5): a real NTAG 424 tag and the real provisioner CSV against `tto_validator`; add NXP's published SDM test vector to `tests/test_validator_cmac.py`.
+- **Merge and deploy the validator change** (Sprint 3, owner; only needed if the shared validator is used instead of the bundled one): `GlobalHeadsOrTails` branch `sprint/validator-consume` (one local commit, not pushed) adds `consume:true`. It must be merged, built and rolled out **before** tto is deployed, or every tap is a 503 by design (ADR-0006). The coin game is unaffected.
 - **Deployment** (Sprint 1 retro b): container image, Helm chart and k3s manifests, nginx `location /g/` (GET and POST on `/g/<gate>/api/exchange`, rate limit, log `$uri` not the query string), NetworkPolicies, secrets. No PVC is needed any more (ADR-0006). Touches `pi-patch/cluster`, outside this repo.
 - **Prune old counter Secrets** (Sprint 3): one small `tag-ctr-<uid>` Secret per tapped tag accumulates in the validator's namespace; delete them when a tag's key is deleted.
 - **Real-tag end-to-end test** (retro a): a real NTAG 424 tag against the in-cluster tag-validator.

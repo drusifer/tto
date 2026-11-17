@@ -1,6 +1,6 @@
 # Validator contract
 
-What tto needs from the in-cluster tag-validator (`GlobalHeadsOrTails/tag_validator_service`). tto never holds tag keys and keeps no replay store; everything below is the whole interface. The client is `src/tto/validator.py`; its tests (`tests/test_validator.py`) and the validator's `tests/test_consume.py` both pin these shapes. Change one side, change this file and the other side's tests.
+What tto needs from its tag validator. Two implementations satisfy it: tto's own bundled validator (`src/tto_validator/`, ADR-0007; its tests in `tests/test_validator_service.py` drive the real tto client against it) and the shared `GlobalHeadsOrTails/tag_validator_service` (ADR-0006). tto never holds tag keys and keeps no replay store; everything below is the whole interface. The client is `src/tto/validator.py`; its tests (`tests/test_validator.py`) and the validator's `tests/test_consume.py` both pin these shapes. Change one side, change this file and the other side's tests.
 
 ## Readiness: `GET /healthz`
 
