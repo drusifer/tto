@@ -57,6 +57,9 @@ def quiet_access_log() -> None:
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
 
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
 def sample_link(gate: str, uid: str, counter: int) -> str:
     return f"/g/{gate}?uid={uid}&ctr={counter}&cmac={sample_cmac(uid, counter)}"
 
@@ -120,20 +123,25 @@ def _demo(args: argparse.Namespace) -> int:
     except ConfigError as exc:
         print(f"tto: {exc}", file=sys.stderr)
         return 2
-    base = f"http://127.0.0.1:{args.port}"
-    print("\n  tto demo (dev stand-in checker, loopback only, NOT FOR PRODUCTION)")
+    base = f"http://{args.host}:{args.port}"
+    if args.host in LOOPBACK:
+        print("\n  tto demo (dev stand-in checker, loopback only, NOT FOR PRODUCTION)")
+    else:
+        print(f"\n  tto demo on {args.host}: reachable from your network. The stand-in checker accepts the")
+        print("  published sample recipe, so anyone who can reach this port can open the SAMPLE gates")
+        print("  (sample content only). NOT FOR PRODUCTION.")
     for demo in DEMO_GATES:
         print(f"\n  {demo.name} ({demo.theme} theme)")
         print(f"    tap (opens it, once):  {base}{links[demo.name].valid}")
         print(f"    altered tap (refused): {base}{links[demo.name].altered}")
     print("\n  another counter:  python -m tto link --gate album --counter 2\n")
-    app.run(host="127.0.0.1", port=args.port)
+    app.run(host=args.host, port=args.port)
     return 0
 
 
 def _link(args: argparse.Namespace) -> int:
     demo = next(d for d in DEMO_GATES if d.name == args.gate)
-    print(f"http://127.0.0.1:{args.port}{sample_link(demo.name, demo.uid, args.counter)}")
+    print(f"http://{args.host}:{args.port}{sample_link(demo.name, demo.uid, args.counter)}")
     return 0
 
 
@@ -146,7 +154,14 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8081")))
     serve.set_defaults(func=_serve)
 
-    demo = sub.add_parser("demo", help="local demo: sample album and stand-in checker on 127.0.0.1")
+    demo = sub.add_parser(
+        "demo", help="local demo: sample gates and stand-in checker (127.0.0.1 unless --host)"
+    )
+    demo.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="address to bind (and print in links); a non-loopback address exposes the sample gates to that network",
+    )
     demo.add_argument("--port", type=int, default=8081)
     demo.add_argument("--workdir", default=".demo")
     demo.set_defaults(func=_demo)
@@ -154,6 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     link = sub.add_parser("link", help="print a demo tap link for another counter")
     link.add_argument("--gate", choices=[d.name for d in DEMO_GATES], default=DEMO_GATES[0].name)
     link.add_argument("--counter", type=int, default=1)
+    link.add_argument("--host", default="127.0.0.1", help="host shown in the link (match the demo's --host)")
     link.add_argument("--port", type=int, default=8081)
     link.set_defaults(func=_link)
 
