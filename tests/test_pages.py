@@ -19,6 +19,9 @@ NASTY = "<script>alert(1)</script> \"quoted\" 'single' & <b>bold</b>"
 
 
 class FakeValidator:
+    def ready(self):
+        return True
+
     def validate(self, uid, counter, cmac):
         return "valid" if cmac == CMAC else "invalid"
 

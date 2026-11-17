@@ -37,6 +37,9 @@ class SwitchableValidator:
         self.last: dict[str, int] = {}
         self.lock = threading.Lock()
 
+    def ready(self) -> bool:
+        return True
+
     def validate(self, uid: str, counter: int, cmac: str) -> str:
         if self.verdict != "valid":
             return self.verdict

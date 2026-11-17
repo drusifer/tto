@@ -20,6 +20,12 @@ Owner: Cypher. Ordered roughly by when it is likely to matter. Items name where 
 
 - **A way back from the gift** (Sprint 2, Smith): once open, the gift fills the screen with no link back to the gate page; add an optional, themable close control.
 
+- **Rebuild the pi-patch cluster on current k3s and standardize app packaging** (owner, Sprint 4, 2026-11-17; a pi-patch project, not tto): the cluster is on k3s v1.31.5 (all five nodes). The owner will rebuild it, not upgrade in place, so it can go straight to the newest minor (k3s 1.37 as of September 2026, containerd 2.3.x; verify the stable channel and pin `k3s_version` in `inventory/hosts.yml`), with Cilium, MetalLB and Helm versions pinned to match. Kubernetes 1.36+ makes image volumes GA (mount a runnable OCI image read-only, no init container; not arbitrary ORAS artifacts, per a March 2026 issue). Back up `/opt/forgejo` (not backed up today) before tearing down. Alongside it:
+  - **Fast, language-agnostic builds:** BuildKit with real layer caching and a direct push to Forgejo, or buildpacks (Paketo) if one contract across languages is wanted; measure on the Pi first (buildpack cold builds were slow in 2026 reports).
+  - **One generic app chart** with a small values file per project, replacing the per-project Helm charts.
+  - **Optional later:** Flux in place of the Ansible `helm upgrade` playbooks; Gateway API (bundled in k3s 1.37) in place of the nginx routing.
+  - **Until then**, tto's packaging stays as built in Sprint 4 (Dockerfile and `make image*`), not yet verified (see `docs/SDLC.md` section 9).
+
 ## Later
 - **Per-tag personalization** (retro d): show the tag's label on the page.
 - **Instant revocation** (retro e): a per-gate epoch claim in the cookie, or server-side sessions.

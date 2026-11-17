@@ -23,6 +23,10 @@ class FakeValidator:
         self.calls = []
         self.last = {}
         self.lock = threading.Lock()
+        self.is_ready = True
+
+    def ready(self):
+        return self.is_ready
 
     def validate(self, uid, counter, cmac):
         self.calls.append((uid, counter, cmac))
@@ -539,6 +543,33 @@ def test_healthz(world):
     app, *_ = world
     r = app.test_client().get("/healthz")
     assert r.status_code == 200 and r.json == {"status": "ok"}
+
+
+def test_readyz_is_200_only_while_the_validator_can_consume_counters(world):
+    app, validator, _ = world
+    c = app.test_client()
+    r = c.get("/readyz")
+    assert r.status_code == 200 and r.json == {"ready": True}
+    validator.is_ready = False
+    r = c.get("/readyz")
+    assert r.status_code == 503 and r.json == {"ready": False}
+    assert r.headers["Cache-Control"] == "private, no-store"
+
+
+def test_readyz_treats_a_validator_that_raises_as_not_ready(world):
+    app, validator, _ = world
+
+    def boom():
+        raise RuntimeError("x")
+
+    validator.ready = boom
+    assert app.test_client().get("/readyz").status_code == 503
+
+
+def test_healthz_stays_up_when_the_validator_is_down(world):
+    app, validator, _ = world
+    validator.is_ready = False
+    assert app.test_client().get("/healthz").status_code == 200
 
 
 def test_logs_mask_the_uid_and_never_the_cmac_or_cookie(world, caplog):

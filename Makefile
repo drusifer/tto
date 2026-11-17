@@ -1,4 +1,4 @@
-.PHONY: install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -28,6 +28,21 @@ format: ## Rewrite files to project style
 
 build: ## Build sdist and wheel into dist/
 	$(UV) build
+
+IMAGE ?= localhost/tto
+VERSION ?= $(shell $(UV) run --no-sync python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+IMAGE_TAR ?= dist/tto-$(VERSION).tar
+
+image: ## Build the container image (docker or podman-docker)
+	docker build -t $(IMAGE):$(VERSION) .
+
+image-check: image ## Boot-check the image the way the cluster runs it: non-root, read-only, no network
+	bash scripts/image-check.sh $(IMAGE):$(VERSION)
+
+export-image: image-check ## Export the image tarball for the pi-patch registry -> dist/tto-<version>.tar
+	@mkdir -p dist && rm -f $(IMAGE_TAR)
+	docker save $(IMAGE):$(VERSION) -o $(IMAGE_TAR)
+	@echo "Artifact ready for pi-patch -> $(IMAGE_TAR)"
 
 install-hooks: ## Point git at .githooks (secret-scan pre-commit)
 	git config core.hooksPath .githooks

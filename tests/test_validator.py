@@ -25,6 +25,14 @@ class _Stub(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(_Stub.body)
 
+    def do_GET(self) -> None:
+        _Stub.last_request = {"path": self.path, "json": None}
+        time.sleep(_Stub.delay)
+        self.send_response(_Stub.status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(_Stub.body)
+
     def log_message(self, *args) -> None:
         pass
 
@@ -101,6 +109,30 @@ class TestTagValidatorClient(unittest.TestCase):
     def test_valid_must_be_literal_true(self) -> None:
         self._respond(200, {"valid": "yes"})
         self.assertEqual(self.client.validate("04AABBCCDDEEFF", 5, "0011223344556677"), "unavailable")
+
+    def test_ready_needs_the_consume_feature(self) -> None:
+        self._respond(200, {"status": "ok", "features": ["consume"]})
+        self.assertTrue(self.client.ready())
+        self.assertEqual(_Stub.last_request["path"], "/healthz")
+
+    def test_not_ready_when_the_validator_predates_consume_or_is_odd(self) -> None:
+        for status, body in (
+            (200, {"status": "ok"}),
+            (200, {"status": "ok", "features": []}),
+            (200, {"status": "ok", "features": "consume"}),
+            (200, {"status": "ok", "features": [["consume"]]}),
+            (200, [1]),
+            (200, b"<html>"),
+            (500, {"features": ["consume"]}),
+        ):
+            self._respond(status, body)
+            self.assertFalse(self.client.ready(), (status, body))
+
+    def test_not_ready_when_unreachable_or_slow(self) -> None:
+        self.assertFalse(TagValidatorClient("http://127.0.0.1:9", timeout=0.5).ready())
+        _Stub.delay = 1.0
+        self._respond(200, {"features": ["consume"]})
+        self.assertFalse(self.client.ready())
 
     def test_timeout_is_unavailable(self) -> None:
         _Stub.delay = 1.0

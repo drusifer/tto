@@ -27,6 +27,10 @@ def test_a_wrong_cmac_does_not_burn_the_counter():
     assert v.validate(UID, 7, sample_cmac(UID, 7)) == "valid"
 
 
+def test_the_stand_in_is_always_ready():
+    assert DevValidator().ready() is True
+
+
 def test_sample_cmac_shape():
     c = sample_cmac(UID, 1)
     assert len(c) == 16 and c == c.upper() and int(c, 16) >= 0

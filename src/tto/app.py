@@ -165,7 +165,18 @@ def create_app(
 
     @app.get("/healthz")
     def healthz():
+        """Liveness: tto itself is up. Does not touch the validator, so a validator outage never restarts tto."""
         return jsonify(status="ok")
+
+    @app.get("/readyz")
+    def readyz():
+        """Readiness: the validator is reachable and can consume counters, so a tap can actually open."""
+        try:
+            ready = bool(current_app.config["TTO_VALIDATOR"].ready())
+        except Exception:
+            log.exception("validator readiness check failed")
+            ready = False
+        return _json({"ready": ready}, 200 if ready else 503)
 
     # Two explicit rules: strict_slashes=False would turn a POST to the slashless form into a 404, not a 405.
     @app.get("/g/<gate_name>")

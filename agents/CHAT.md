@@ -18,3 +18,12 @@ Agents **must** use this for every message posted to CHAT.md:
 > **Previous sprint archived:** `agents/chat_archive/CHAT_SPRINT_2.md` (2026-11-16 14:37:36) — Gate pages: nested config, single-use exchange, one themed page, sandboxed content, two-theme demo
 
 ---
+
+---
+[<small>2026-11-16 20:35:46</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/.t3/projects/tto/build/build.out
+=== make lint @ 2026-11-16 20:35:46 ===
+uv run --no-sync ruff check src tests e2e
+All checks passed!
+uv run --no-sync ruff format --check src tests e2e
+27 files already formatted

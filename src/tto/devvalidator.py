@@ -30,6 +30,9 @@ class DevValidator:
             "DEV TAG VALIDATOR ACTIVE - NOT FOR PRODUCTION: any holder of the sample recipe can open gates"
         )
 
+    def ready(self) -> bool:
+        return True
+
     def validate(self, uid: str, counter: int, cmac: str) -> Verdict:
         """Like the real validator in consume mode: check the CMAC, then record the counter once."""
         if not hmac.compare_digest(sample_cmac(uid, counter), cmac):

@@ -17,6 +17,10 @@ Verdict = Literal["valid", "invalid", "replayed", "unavailable"]
 class Validator(Protocol):
     def validate(self, uid: str, counter: int, cmac: str) -> Verdict: ...
 
+    def ready(self) -> bool:
+        """True if the validator is reachable and can do what tto depends on (see docs/VALIDATOR_CONTRACT.md)."""
+        ...
+
 
 def _says_invalid(exc: HTTPError) -> bool:
     try:
@@ -31,7 +35,22 @@ class TagValidatorClient:
         if not base_url.startswith(("http://", "https://")):
             raise ValueError(f"tag-validator URL must be http(s): {base_url!r}")
         self.endpoint = base_url.rstrip("/") + "/api/v1/validate"
+        self.health_endpoint = base_url.rstrip("/") + "/healthz"
         self.timeout = timeout
+
+    def ready(self) -> bool:
+        """Reachable, and advertises `consume`. An older validator would make every tap a 503."""
+        try:
+            with urlopen(self.health_endpoint, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except (URLError, TimeoutError, OSError, ValueError):
+            log.warning("tag-validator health check failed")
+            return False
+        features = data.get("features") if isinstance(data, dict) else None
+        if isinstance(features, list) and "consume" in features:
+            return True
+        log.warning("tag-validator does not advertise the 'consume' feature; upgrade it before tto")
+        return False
 
     def validate(self, uid: str, counter: int, cmac: str) -> Verdict:
         # consume: the validator records the counter after a valid CMAC, so a tap works once.
