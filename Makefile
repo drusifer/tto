@@ -1,4 +1,4 @@
-.PHONY: k8s-check compose-up compose-down compose-tap compose-smoke validator-image-local test-forge image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
+.PHONY: deploy-forgejo compose-up compose-down compose-tap compose-smoke validator-image-local test-forge image image-check export-image install install-browser test test-e2e lint format build run demo clean distclean help install-hooks security-scan security-scan-secrets security-scan-python
 UV ?= uv
 
 install: ## Create .venv and install runtime + dev dependencies (idempotent)
@@ -43,9 +43,6 @@ compose-tap: ## Print a valid tap link for the running stack
 compose-smoke: ## Check the running stack: forged, genuine, replay, earlier and later counters
 	$(UV) run --no-sync python scripts/compose_tap.py smoke
 
-k8s-check: ## Parse deploy/k8s with kubectl (client-side dry run, no cluster contact); not a schema check
-	kubectl apply --dry-run=client --validate=false -f deploy/k8s
-
 test-forge: ## Run tto against the real validator image (VALIDATOR_IMAGE); skips if no container engine or image
 	@test -d .venv || { echo "no .venv: run 'make install'"; exit 1; }
 	TTO_VALIDATOR_IMAGE=$(VALIDATOR_IMAGE) $(UV) run --no-sync pytest tests/forge -m forge -rs $(ARGS)
@@ -77,6 +74,15 @@ export-image: image-check ## Export the image tarball for the pi-patch registry 
 	@mkdir -p dist && rm -f $(IMAGE_TAR)
 	docker save $(IMAGE):$(VERSION) -o $(IMAGE_TAR)
 	@echo "Artifact ready for pi-patch -> $(IMAGE_TAR)"
+
+# Publish to the pi-patch Forgejo registry; pi-patch deploys from there (docs/PIPATCH_HANDOFF.md).
+# Credentials: make -C $(PI_PATCH)/cluster forgejo-token
+PI_PATCH ?= $(HOME)/Projects/pi-patch
+FORGEJO_PUBLISH ?= $(PI_PATCH)/cluster/scripts/forgejo-publish.sh
+FORGEJO_VERSION ?= tto-v$(VERSION)
+
+deploy-forgejo: export-image ## Publish the tto image to Forgejo as tto:$(FORGEJO_VERSION) (writes to the shared registry)
+	$(FORGEJO_PUBLISH) image $(IMAGE_TAR) tto $(FORGEJO_VERSION)
 
 install-hooks: ## Point git at .githooks (secret-scan pre-commit)
 	git config core.hooksPath .githooks

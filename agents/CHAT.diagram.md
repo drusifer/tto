@@ -99,4 +99,6 @@ sequenceDiagram
     Note right of Switch: "Security gate sprint 7:<br/>No blocking findings,<br/>one Open Medium SEC-002:<br/>the tto container shares<br/>loopback with the<br/>validator and its key<br/>API…"
     Morpheus->>Mouse: "lead handoff"
     Note right of Morpheus: "Sprint 7 review:<br/>manifests are sound<br/>(RBAC scoped to tto-<br/>tags, probes, read-only<br/>roots, digest pin<br/>matches the Makefile).<br/>Accepted with SEC…"
+    Tank->>Smith: "devops handoff"
+    Note right of Tank: "Sprint 7 reworked: tto<br/>no longer holds cluster<br/>manifests. make deploy-<br/>forgejo publishes the<br/>image for pi-patch,<br/>docs/PIPATCH_HANDOFF.md<br/>is…"
 ```

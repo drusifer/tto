@@ -251,3 +251,14 @@ tests/test_validator.py ................                                 [100%]
 ---
 [<small>2026-11-17 11:16:46</small>] [**Morpheus**]->[**Mouse**] *lead handoff*:
  Sprint 7 review: manifests are sound (RBAC scoped to tto-tags, probes, read-only roots, digest pin matches the Makefile). Accepted with SEC-002 open and the claim corrected. Not applied to a cluster. @Mouse sprint 7 closed
+
+---
+[<small>2026-11-17 11:24:13</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/.t3/projects/tto/build/build.out
+tests/test_validator.py ................                                 [100%]
+
+====================== 326 passed, 5 deselected in 3.21s =======================
+
+---
+[<small>2026-11-17 11:24:13</small>] [**Tank**]->[**Smith**] *devops handoff*:
+ Sprint 7 reworked: tto no longer holds cluster manifests. make deploy-forgejo publishes the image for pi-patch; docs/PIPATCH_HANDOFF.md is the contract; image-check passed. Not published yet (owner). @Smith *user approve
