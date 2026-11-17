@@ -81,7 +81,10 @@ PI_PATCH ?= $(HOME)/Projects/pi-patch
 FORGEJO_PUBLISH ?= $(PI_PATCH)/cluster/scripts/forgejo-publish.sh
 FORGEJO_VERSION ?= tto-v$(VERSION)
 
-deploy-forgejo: export-image ## Publish the tto image to Forgejo as tto:$(FORGEJO_VERSION) (writes to the shared registry)
+deploy-forgejo: ## Publish the tto image to Forgejo as tto:$(FORGEJO_VERSION); main branch, clean tree only (writes to the shared registry)
+	@[ "$$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "deploy-forgejo: only from the main branch (now on $$(git rev-parse --abbrev-ref HEAD))"; exit 1; }
+	@[ -z "$$(git status --porcelain)" ] || { echo "deploy-forgejo: the working tree is not clean"; exit 1; }
+	$(MAKE) export-image
 	$(FORGEJO_PUBLISH) image $(IMAGE_TAR) tto $(FORGEJO_VERSION)
 
 install-hooks: ## Point git at .githooks (secret-scan pre-commit)

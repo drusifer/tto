@@ -266,3 +266,9 @@ tests/test_validator.py ................                                 [100%]
 ---
 [<small>2026-11-17 11:33:32</small>] [**Switch**]->[**all**] *sec*:
  SEC-002 closed as accepted risk by the owner (token would not stop an on-device attacker; no separate pod). Finding, ADR-0008, handoff doc and task board updated.
+
+---
+[<small>2026-11-17 11:35:12</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make deploy-forgejo | /home/drusifer/.t3/projects/tto/build/build.out
+deploy-forgejo: only from the main branch (now on sprint/7-k8s-sidecar)
+make: *** [Makefile:85: deploy-forgejo] Error 1
