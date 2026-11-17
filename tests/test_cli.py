@@ -142,3 +142,14 @@ def test_bad_usage_exits_nonzero(argv, capsys):
 def test_access_log_is_silenced_so_tap_urls_are_not_logged():
     cli.quiet_access_log()
     assert logging.getLogger("werkzeug").level >= logging.WARNING
+
+
+def test_demo_binds_loopback_by_default_and_only_elsewhere_when_asked(monkeypatch, capsys, tmp_path):
+    seen = []
+    monkeypatch.setattr("flask.Flask.run", lambda self, host, port: seen.append(host))
+    assert cli.main(["demo", "--workdir", str(tmp_path / "d")]) == 0
+    assert seen == ["127.0.0.1"] and "loopback only" in capsys.readouterr().out
+    assert cli.main(["demo", "--host", "192.168.1.20", "--workdir", str(tmp_path / "d2")]) == 0
+    out = capsys.readouterr().out
+    assert seen[-1] == "192.168.1.20"
+    assert "http://192.168.1.20:8081/g/album?" in out and "reachable from your network" in out
