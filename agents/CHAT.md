@@ -262,3 +262,7 @@ tests/test_validator.py ................                                 [100%]
 ---
 [<small>2026-11-17 11:24:13</small>] [**Tank**]->[**Smith**] *devops handoff*:
  Sprint 7 reworked: tto no longer holds cluster manifests. make deploy-forgejo publishes the image for pi-patch; docs/PIPATCH_HANDOFF.md is the contract; image-check passed. Not published yet (owner). @Smith *user approve
+
+---
+[<small>2026-11-17 11:33:32</small>] [**Switch**]->[**all**] *sec*:
+ SEC-002 closed as accepted risk by the owner (token would not stop an on-device attacker; no separate pod). Finding, ADR-0008, handoff doc and task board updated.

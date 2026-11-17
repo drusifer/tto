@@ -101,4 +101,6 @@ sequenceDiagram
     Note right of Morpheus: "Sprint 7 review:<br/>manifests are sound<br/>(RBAC scoped to tto-<br/>tags, probes, read-only<br/>roots, digest pin<br/>matches the Makefile).<br/>Accepted with SEC…"
     Tank->>Smith: "devops handoff"
     Note right of Tank: "Sprint 7 reworked: tto<br/>no longer holds cluster<br/>manifests. make deploy-<br/>forgejo publishes the<br/>image for pi-patch,<br/>docs/PIPATCH_HANDOFF.md<br/>is…"
+    Switch->>All: "sec"
+    Note right of Switch: "SEC-002 closed as<br/>accepted risk by the<br/>owner (token would not<br/>stop an on-device<br/>attacker, no separate<br/>pod). Finding, ADR-0008,<br/>handoff doc…"
 ```

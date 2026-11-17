@@ -39,7 +39,7 @@ tto's `/readyz` is 503 until the validator answers and advertises `consume`. Onl
 
 ### Release
 
-tto does not deploy to the cluster. `make deploy-forgejo` publishes the image to the pi-patch Forgejo registry (`tto:tto-v<version>`) and pi-patch deploys it. `docs/PIPATCH_HANDOFF.md` says what pi-patch needs: the image's settings, and the validator running beside tto as a loopback sidecar, with its open security gap (SEC-002).
+tto does not deploy to the cluster. `make deploy-forgejo` publishes the image to the pi-patch Forgejo registry (`tto:tto-v<version>`) and pi-patch deploys it. `docs/PIPATCH_HANDOFF.md` says what pi-patch needs: the image's settings, and the validator running beside tto as a loopback sidecar, with its accepted security gap (SEC-002).
 
 ### Both together on your machine (compose)
 

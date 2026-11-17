@@ -1,8 +1,8 @@
 # SEC-002: In the sidecar layout, the tto container can read every tag key over loopback
 
 - **Severity:** Medium — a compromised tto container could dump all tag keys; it can already mint sessions for every gate, but stolen keys outlive a redeploy of tto and let an attacker forge taps for as long as the tags are in use.
-- **Status:** Open
-- **Verdict:** No blocking findings (user decides; see Next Action)
+- **Status:** Accepted risk (owner, 2026-11-17): a bearer token would not protect against an attacker already on the device, and a separate pod is not wanted.
+- **Verdict:** No blocking findings
 - **Date / author:** 2026-11-17 / Switch
 - **Affected:** `deploy/k8s/10-deployment.yaml` (validator and tto share one network namespace); `GlobalHeadsOrTails/tag_validator_service` `api/app.py` `_handle_list_keys` (no authentication)
 - **Class / reference:** CWE-306 missing authentication for a critical function; weak isolation between co-located containers
@@ -11,8 +11,8 @@
 
 | Who | Does what | By / trigger |
 |---|---|---|
-| User | Decide: accept the risk, or ask for the fix below | Before the first real deploy of `deploy/k8s/` |
-| Neo | In the shared validator, add an opt-in `KEY_API_TOKEN`: when set, every `/api/v1/keys*` route needs `Authorization: Bearer <token>`; the token comes from a Secret mounted only into the validator container; release 0.2.2 and move both pins | Next sprint, if the user asks |
+| Switch | None. Decision recorded: accepted. Revisit if tto ever serves content someone other than the owner writes, or if the tags guard anything more valuable than the owner's own content | When that changes |
+| (not taken) Neo | In the shared validator, add an opt-in `KEY_API_TOKEN`: when set, every `/api/v1/keys*` route needs `Authorization: Bearer <token>`; the token comes from a Secret mounted only into the validator container; release 0.2.2 and move both pins | Next sprint, if the user asks |
 | Trin | Test that the keys routes answer 401 without the token and that `/api/v1/validate` and `/healthz` are unchanged | With the fix |
 
 ## Evidence

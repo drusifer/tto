@@ -19,9 +19,9 @@ tto does not deploy anything to the cluster; pi-patch does (ADR-0008). tto's job
 - **Probes**: tto readiness `GET /readyz` (503 until the validator answers and advertises `consume`); liveness `GET /healthz` (never calls the validator). The tto image runs as uid 10001 and needs a writable `/tmp`.
 - **Keys**: the owner imports the provisioner CSV from inside the pod (`kubectl exec ... -c validator`, `POST http://127.0.0.1:8082/api/v1/keys/import-csv`), because the validator is not reachable from anywhere else. Back up the `tto-tags` Secrets.
 
-## Known gap: SEC-002
+## Accepted risk: SEC-002
 
-Containers in a pod share loopback, and the validator's key API (`GET /api/v1/keys?raw=true`) needs no credential, so a compromised tto container could read the tag keys. Token isolation does not prevent it. The proposed fix is a bearer token on those routes in the shared validator (`agents/switch/findings/2026-11-17-sidecar-key-api-readable-by-tto.md`); it is the owner's decision.
+Containers in a pod share loopback, and the validator's key API (`GET /api/v1/keys?raw=true`) needs no credential, so a compromised tto container could read the tag keys. Token isolation does not prevent it. The owner accepted this (2026-11-17): a bearer token would not protect against an attacker already on the device, and a separate pod is not wanted. Do not add a Service or any other path to the validator (`agents/switch/findings/2026-11-17-sidecar-key-api-readable-by-tto.md`).
 
 ## Not verified
 
