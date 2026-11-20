@@ -1,7 +1,7 @@
 # SEC-002: In the sidecar layout, the tto container can read every tag key over loopback
 
 - **Severity:** Medium — a compromised tto container could dump all tag keys; it can already mint sessions for every gate, but stolen keys outlive a redeploy of tto and let an attacker forge taps for as long as the tags are in use.
-- **Status:** Accepted risk (owner, 2026-11-17): a bearer token would not protect against an attacker already on the device, and a separate pod is not wanted.
+- **Status:** CLOSED 2026-11-20 by `ntag-tools` 0.4.0 (image `sha256:14e77a47…`, pinned in tto's `Makefile`): no validator route returns a key in any mode, so the shared loopback no longer exposes them. Previously accepted risk (owner, 2026-11-17: a bearer token would not protect against an attacker already on the device, and a separate pod is not wanted). Verified by `make test-forge` against the published image (`test_the_image_hands_out_no_key_and_no_valid_cmac`, which fails on the 0.2.1 image). A related hole in the same wall, SEC-003 (the validate response returned the CMAC a refused tap should have carried), was found and closed in the same release.
 - **Verdict:** No blocking findings
 - **Date / author:** 2026-11-17 / Switch
 - **Affected:** `deploy/k8s/10-deployment.yaml` (validator and tto share one network namespace); `GlobalHeadsOrTails/tag_validator_service` `api/app.py` `_handle_list_keys` (no authentication)

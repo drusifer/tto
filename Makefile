@@ -17,18 +17,18 @@ test-e2e: ## Run the real-browser tests (needs 'make install-browser'); ARGS="-k
 	$(UV) run --no-sync pytest e2e $(ARGS)
 
 # The shared tag validator tto is deployed with (ADR-0008). Pinned by digest; move the pin in this one place.
-# tag-validator-v0.2.1 is the first build whose /healthz advertises `features: ["consume"]` (v0.2.0 does not,
-# so tto reports not ready against it). To test an unpublished build: make validator-image-local, then
-# VALIDATOR_IMAGE=localhost/tag-validator-service:<ref>.
-VALIDATOR_IMAGE ?= forge.pi-patch.lan/pi-patch/tag-validator-service@sha256:05ffcea4fd6ae5427a997dc57c18493597d9200779599d6e5115dec196620114
-VALIDATOR_SRC ?= $(HOME)/Projects/GlobalHeadsOrTails
-VALIDATOR_REF ?= 070e6d0
+# ntag-tools v0.4.0 (image tag v0.4.0) is the first build with no key-returning route and no expected-CMAC echo
+# (SEC-002, SEC-003); it advertises `features: ["consume"]`. To test an unpublished build: make
+# validator-image-local, then VALIDATOR_IMAGE=localhost/tag-validator-service:<ref>.
+VALIDATOR_IMAGE ?= forge.pi-patch.lan/pi-patch/tag-validator-service@sha256:14e77a4765042ea83058d25b4a5373eb4e2dda0f5b860f1076c03a0605a6a949
+VALIDATOR_SRC ?= $(HOME)/Projects/ntag-tools
+VALIDATOR_REF ?= v0.4.0
 VALIDATOR_LOCAL ?= localhost/tag-validator-service:$(VALIDATOR_REF)
 
 validator-image-local: ## Build the shared validator image from VALIDATOR_SRC at VALIDATOR_REF (no push)
 	@d=$$(mktemp -d) && trap 'rm -rf "$$d"' EXIT && \
-	git -C "$(VALIDATOR_SRC)" archive $(VALIDATOR_REF) tag_validator_service | tar -x -C "$$d" && \
-	docker build -t $(VALIDATOR_LOCAL) "$$d/tag_validator_service" && \
+	git -C "$(VALIDATOR_SRC)" archive $(VALIDATOR_REF) | tar -x -C "$$d" && \
+	docker build -f "$$d/tag_validator_service/Dockerfile" -t $(VALIDATOR_LOCAL) "$$d" && \
 	echo "built $(VALIDATOR_LOCAL); use: make test-forge VALIDATOR_IMAGE=$(VALIDATOR_LOCAL)"
 
 compose-up: image ## Start tto and the validator (VALIDATOR_IMAGE) on 127.0.0.1:8080 with throwaway keys

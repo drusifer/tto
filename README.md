@@ -28,7 +28,7 @@ make help
 
 ## Run for real
 
-tto needs the shared tag validator (`GlobalHeadsOrTails/tag_validator_service`, 0.2.0 or later) running beside it. The validator checks each tap's CMAC and remembers used counters; it holds the tag keys, tto never does. tto's code contains no validator; its deployment includes one. Point tto at it:
+tto needs the shared tag validator (`ntag-tools` `tag_validator_service`, 0.4.0 or later) running beside it. The validator checks each tap's CMAC and remembers used counters; it holds the tag keys, tto never does. tto's code contains no validator; its deployment includes one. Point tto at it:
 
 ```sh
 TTO_CONFIG=/etc/tto/gates.yaml TTO_SESSION_SECRET=<32+ characters> TTO_TAG_VALIDATOR_URL=http://<validator>:8080 \
@@ -39,7 +39,7 @@ tto's `/readyz` is 503 until the validator answers and advertises `consume`. Onl
 
 ### Release
 
-tto does not deploy to the cluster. `make deploy-forgejo` publishes the image to the pi-patch Forgejo registry (`tto:tto-v<version>`) and pi-patch deploys it. `docs/PIPATCH_HANDOFF.md` says what pi-patch needs: the image's settings, and the validator running beside tto as a loopback sidecar, with its accepted security gap (SEC-002).
+tto does not deploy to the cluster. `make deploy-forgejo` publishes the image to the pi-patch Forgejo registry (`tto:tto-v<version>`) and pi-patch deploys it. `docs/PIPATCH_HANDOFF.md` says what pi-patch needs: the image's settings, and the validator (`ntag-tools` 0.4.0, which returns no key over HTTP) running beside tto as a loopback sidecar in validate mode.
 
 ### Both together on your machine (compose)
 
