@@ -5,6 +5,7 @@ this process with its real client. Nothing about the validator is mocked."""
 
 import json
 import subprocess
+import urllib.error
 import urllib.request
 
 import pytest
@@ -70,6 +71,46 @@ def test_an_unknown_tag_is_refused(tto):
     cmac = tap_cmac(other, 5, THROWAWAY_K3)
     r = c.post("/g/album/api/exchange", json={"uid": other, "ctr": "000005", "cmac": cmac})
     assert r.status_code == 401
+
+
+def _call(url, method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(
+        url + path, data=data, method=method, headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            return resp.status, resp.read().decode()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read().decode()
+
+
+def test_the_image_hands_out_no_key_and_no_valid_cmac(validator_url):
+    """SEC-002 and SEC-003: the keys are not readable over the port, and a refused tap does not teach a valid CMAC."""
+    url = validator_url["url"]
+    right = tap_cmac(UID, 77, THROWAWAY_K3)
+    seen = []
+    for method, path, body in [
+        ("GET", "/api/v1/keys?raw=true&details=true", None),
+        ("GET", f"/api/v1/keys/{UID}?raw=true", None),
+        ("POST", "/api/v1/keys/generate", {"uid": "04998877665544"}),
+        ("POST", "/api/v1/validate", {"uid": UID, "counter": 77, "cmac": "0000000000000000"}),
+        (
+            "POST",
+            "/api/v1/validate",
+            {"uid": UID, "counter": 77, "cmac": "0000000000000000", "consume": True},
+        ),
+    ]:
+        status, text = _call(url, method, path, body)
+        seen.append((method, path, status))
+        assert THROWAWAY_K3 not in text.upper() and THROWAWAY_K3[:8] not in text.upper(), (method, path, text)
+        assert THROWAWAY_K3[-8:] not in text.upper(), (method, path, text)
+        assert right not in text.upper(), (method, path, text)
+    assert {(m, p): s for m, p, s in seen}[("POST", "/api/v1/keys/generate")] in (404, 405)
+    assert (
+        _call(url, "POST", "/api/v1/validate", {"uid": UID, "counter": 77, "cmac": right, "consume": True})[0]
+        == 200
+    )
 
 
 def test_when_the_validator_is_stopped_taps_are_503(validator_url, tto):

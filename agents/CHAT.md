@@ -289,9 +289,9 @@ uv run --no-sync ruff format --check src tests e2e
  Sprint 8 review passed: contract and page now agree (timeout = tap again). Committing on sprint/8-timeout-retap. @Mouse sprint 8 closed
 
 ---
-[<small>2026-11-17 12:10:30</small>] [**make**]->[**all**] *build*:
+[<small>2026-11-20 06:04:26</small>] [**make**]->[**all**] *build*:
  Build PASSED | make lint | /home/drusifer/.t3/projects/tto/build/build.out
-=== make lint @ 2026-11-17 12:10:30 ===
+=== make lint @ 2026-11-20 06:04:26 ===
 uv run --no-sync ruff check src tests e2e
 All checks passed!
 uv run --no-sync ruff format --check src tests e2e
