@@ -1,6 +1,6 @@
 # BobProtocol — Quick Reference
 
-Type `*help` anytime to see this. One AI switches between 9 specialized personas driven by `agents/CHAT.md`.
+Type `*help` anytime to see this. One AI switches between 10 specialized personas driven by `agents/CHAT.md`.
 
 **Basic usage:**
 - `*chat <message>` — auto-routes to the right persona
@@ -8,7 +8,7 @@ Type `*help` anytime to see this. One AI switches between 9 specialized personas
 - `@<Persona> <message>` — direct invocation (Gemini-style)
 - `*<command> <args>` — skip the chat layer, invoke a persona directly
 
-**Note on Direct Invocations**: Different AI harnesses use different prefixes for direct persona invocation (e.g., `@persona` or `/persona` in Gemini CLI, `/persona` in Claude, `$persona` in Codex). If you are invoked directly via such a command, you MUST log the invocation to `agents/CHAT.md` immediately upon entry if it has not already been logged.
+**Note on Direct Invocations**: Personas are subagents, not skills. Ask for one by name (for example, "use the neo subagent to fix this"); Claude Code and Gemini CLI also accept an `@` mention. Role skills are invoked as skills where the harness supports it (for example, `$swe` in Codex). If you are invoked directly as a persona, you MUST log the invocation to `agents/CHAT.md` immediately upon entry if it has not already been logged.
 
 ---
 
@@ -50,8 +50,10 @@ Multi-persona autonomous workflows decomposed into two tiers:
 
 ## The Team
 
+Each persona is a subagent (**who**); the role skill beside it holds the step-by-step procedure for every command (**how**).
+
 ### Bob — Prompt Engineer
-`.agents/skills/bob/SKILL.md` · prefix: `*prompt` (create) / `*reprompt` / `*learn`; `*new` is a creation alias
+Role skill `.agents/skills/prompt/SKILL.md` · prefix: `*prompt` (create) / `*reprompt` / `*learn`; `*new` is a creation alias
 
 | Command | Action |
 |---------|--------|
@@ -62,7 +64,7 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*help` | Show this reference |
 
 ### Cypher — Product Manager
-`.agents/skills/cypher/SKILL.md` · prefix: `*pm`
+Role skill `.agents/skills/pm/SKILL.md` · prefix: `*pm`
 
 | Command | Action |
 |---------|--------|
@@ -70,10 +72,12 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*pm req <feature>` | Define requirements and acceptance criteria |
 | `*pm prioritize` | Prioritize the backlog |
 | `*pm update` | Post product status update |
+| `*pm assess <topic>` | Assess scope and value |
+| `*pm review [target]` | Review product artifacts |
 | `*pm doc <topic>` | Create a PRD or product document |
 
 ### Morpheus — Tech Lead
-`.agents/skills/morpheus/SKILL.md` · prefix: `*lead`
+Role skill `.agents/skills/lead/SKILL.md` · prefix: `*lead`
 
 | Command | Action |
 |---------|--------|
@@ -82,9 +86,12 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*lead decide <choice>` | Make and record an architectural decision |
 | `*lead guide <area>` | Provide technical guidance |
 | `*lead refactor <target>` | Plan a refactoring strategy |
+| `*lead review <target>` | Review a sprint plan or phase code |
+| `*lead story <story>` | Shape a technical story |
+| `*advise <conundrum>` | Recommend a design option with tradeoffs |
 
 ### Neo — Software Engineer
-`.agents/skills/neo/SKILL.md` · prefix: `*swe`
+Role skill `.agents/skills/swe/SKILL.md` · prefix: `*swe`
 
 | Command | Action |
 |---------|--------|
@@ -92,9 +99,10 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*swe fix <issue>` | Diagnose and fix a bug |
 | `*swe test <scope>` | Write and run tests |
 | `*swe refactor <target>` | Refactor code |
+| `*swe review <target>` | Peer review code |
 
 ### Oracle — Knowledge Officer
-`.agents/skills/oracle/SKILL.md` · prefix: `*ora`
+Role skill `.agents/skills/doc/SKILL.md` · prefix: `*ora`
 
 | Command | Action |
 |---------|--------|
@@ -107,7 +115,7 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*ora report <moniker>` | Archive the full sprint chat and reset the current log |
 
 ### Trin — QA Guardian
-`.agents/skills/trin/SKILL.md` · prefix: `*qa`
+Role skill `.agents/skills/qa/SKILL.md` · prefix: `*qa`
 
 | Command | Action |
 |---------|--------|
@@ -118,7 +126,7 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*qa repro <issue>` | Reproduce a bug |
 
 ### Mouse — Scrum Master
-`.agents/skills/mouse/SKILL.md` · prefix: `*sm`
+Role skill `.agents/skills/sm/SKILL.md` · prefix: `*sm`
 
 | Command | Action |
 |---------|--------|
@@ -130,9 +138,10 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*sm done <task>` | Mark a task complete |
 | `*sm assign <task> <persona>` | Assign a task |
 | `*sm velocity` | Team velocity metrics |
+| `*sm review` | Audit board hygiene and closeout readiness |
 
 ### Smith — Expert User & UX Advocate
-`.agents/skills/smith/SKILL.md` · prefix: `*user`
+Role skill `.agents/skills/user/SKILL.md` · prefix: `*user`
 
 | Command | Action |
 |---------|--------|
@@ -140,12 +149,15 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*user test <feature>` | Usability-test a feature by running the software |
 | `*user consult <question>` | Quick, non-blocking UX opinion |
 | `*user feedback <question>` | Deeper investigation of open UX/domain questions |
+| `*user story <target>` | Review stories from the user's side |
+| `*user research <topic>` | Investigate workflows and friction |
+| `*user blocked <reason>` | Escalate when testing is impossible |
 | `*user approve [gate]` | Approve a sprint review gate |
 | `*user reject REASON: … | FIX: …` | Block a sprint gate |
 | `*user bug CMD: … | EXPECTED: … | ACTUAL: … | UX ISSUE: …` | File a usability defect |
 
 ### Tank — DevOps Engineer
-`.agents/skills/tank/SKILL.md` · prefix: `*devops`
+Role skill `.agents/skills/devops/SKILL.md` · prefix: `*devops`
 
 | Command | Action |
 |---------|--------|
@@ -154,7 +166,23 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | `*devops ci` | Maintain CI/CD pipelines |
 | `*devops env` | Environment hygiene & secrets |
 | `*devops bootstrap <lang>` | Setup build environment & manifest |
-| `*devops sdlc [check]` | Create or audit docs/SDLC.md |
+| `*devops sdlc [change]` | Create or update docs/SDLC.md |
+| `*devops sdlc-check` | Sprint-close conformance check |
+| `*devops monitor <target>` | Health checks and runbooks |
+| `*devops review <target>` | Review infrastructure changes |
+
+### Switch — Security Engineer
+Role skill `.agents/skills/sec/SKILL.md` · prefix: `*sec`
+
+| Command | Action |
+|---------|--------|
+| `*sec review <target>` | Security review of code or a diff |
+| `*sec threat <feature>` | Threat model a design |
+| `*sec deps` | Audit dependencies and fix them safely |
+| `*sec scan` | Run build-time security scans |
+| `*sec audit <area>` | Harden secrets, permissions and CI |
+| `*sec triage <finding>` | Triage severity |
+| `*sec help` | Show Switch's commands |
 
 ---
 
@@ -221,4 +249,4 @@ bobp make -vvv test  # full output live
 bobp chat            # post to CHAT.md
 ```
 
-See **[SHORTHAND_GUIDE.md](../../SHORTHAND_GUIDE.md)** for the full trigger reference.
+See **[SHORTHAND_GUIDE.md](../docs/SHORTHAND_GUIDE.md)** for the full trigger reference.

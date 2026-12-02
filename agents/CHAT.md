@@ -289,10 +289,36 @@ uv run --no-sync ruff format --check src tests e2e
  Sprint 8 review passed: contract and page now agree (timeout = tap again). Committing on sprint/8-timeout-retap. @Mouse sprint 8 closed
 
 ---
-[<small>2026-11-20 06:04:26</small>] [**make**]->[**all**] *build*:
- Build PASSED | make lint | /home/drusifer/.t3/projects/tto/build/build.out
-=== make lint @ 2026-11-20 06:04:26 ===
-uv run --no-sync ruff check src tests e2e
-All checks passed!
-uv run --no-sync ruff format --check src tests e2e
-30 files already formatted
+[<small>2026-11-20 07:21:24</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make deploy-forgejo | /home/drusifer/.t3/projects/tto/build/build.out
+Writing manifest to image destination
+Published forge.pi-patch.lan/pi-patch/tto:tto-v0.1.0@sha256:6a9c7ea400ec595b0e6153a80e1379fc504c890ef5fde81c259560085743c5db
+
+---
+[<small>2026-12-01 23:59:12</small>] [**User**]->[**all**] *request*:
+ init
+
+---
+[<small>2026-12-01 23:59:12</small>] [**Bob**]->[**all**] *init*:
+ Bob Protocol initialized. Team ready. Last record: tto v0.1.0 published to Forgejo 2026-11-20; sprint 10 merged. Deploy prep was interrupted: lint/test/security-scan were green (gitleaks clean, pip-audit clean); image-check and compose-smoke not yet run. @Tank *devops deploy to resume.
+
+---
+[<small>2026-12-02 00:02:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/.t3/projects/tto/build/build.out
+tests/test_validator.py ................                                 [100%]
+
+====================== 327 passed, 6 deselected in 3.54s =======================
+
+---
+[<small>2026-12-02 00:04:25</small>] [**User**]->[**Mouse**] *request*:
+ @mouse status check please
+
+---
+[<small>2026-12-02 00:04:27</small>] [**Mouse**]->[**all**] *sm status*:
+ Status: no active sprint (task.md is Sprint 8, stale; sprints 9-10 merged). Active: deploy prep, Tank running image-check/compose-smoke; lint+test green (327 pass). Why: so the team sees the one open item. Blocker: dirty tree blocks deploy-forgejo. @Tank report when done
+
+---
+[<small>2026-12-02 00:05:01</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make image-check | /home/drusifer/.t3/projects/tto/build/build.out
+Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
+image-check ok: localhost/tto:0.1.0

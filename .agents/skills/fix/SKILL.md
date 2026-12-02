@@ -1,6 +1,7 @@
 ---
 name: fix
-description: Defect and bugfix work-loop. Diagnoses, confirms root cause with the user, applies surgical fixes with reproduction tests, and verifies zero regressions.
+description: Defect and bugfix work-loop. Use when reproducing and diagnosing a bug, confirming root cause with the user, applying a surgical fix with regression tests, and verifying zero regressions (*fix).
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Defect and bugfix work-loop: diagnoses, confirms root cause, and applies targeted fixes with regression tests.
@@ -60,6 +61,10 @@ flowchart TD
 ```
 
 ---
+
+## Subagent Execution
+
+Run each persona step below as its own subagent, driven by the conductor, as defined in [bloop: Subagent Execution](../bloop/SKILL.md). The conductor keeps user sign-offs, the anti-loop counter and any outward-facing action.
 
 ## Step-by-Step Procedure
 

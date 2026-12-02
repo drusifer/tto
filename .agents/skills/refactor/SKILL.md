@@ -1,6 +1,7 @@
 ---
 name: refactor
-description: Technical debt and code hygiene work-loop. Restructures existing code to improve maintainability, reduce complexity, and eliminate debt with zero behavioral change.
+description: Technical debt and code hygiene work-loop. Use when restructuring existing code to improve maintainability, reduce complexity, and eliminate debt with zero behavioral change (*refactor).
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Technical debt and refactoring work-loop: restructures code with zero behavioral change under strict test protection.
@@ -56,6 +57,10 @@ flowchart TD
 ```
 
 ---
+
+## Subagent Execution
+
+Run each persona step below as its own subagent, driven by the conductor, as defined in [bloop: Subagent Execution](../bloop/SKILL.md). The conductor keeps user sign-offs, the anti-loop counter and any outward-facing action.
 
 ## Step-by-Step Procedure
 

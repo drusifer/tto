@@ -1,6 +1,7 @@
 ---
 name: spike
-description: Research spike work-loop. Executes a timeboxed, disposable technical investigation to eliminate uncertainty, benchmark solutions, or evaluate feasibility without committing production code.
+description: Research spike work-loop. Use when running a timeboxed, disposable technical investigation to eliminate uncertainty, benchmark options, or evaluate feasibility without committing production code (*spike).
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Research spike work-loop: timeboxed, throwaway technical exploration producing an architectural finding or decision.
@@ -53,6 +54,10 @@ flowchart TD
 ```
 
 ---
+
+## Subagent Execution
+
+Run each persona step below as its own subagent, driven by the conductor, as defined in [bloop: Subagent Execution](../bloop/SKILL.md). The conductor keeps user sign-offs, the anti-loop counter and any outward-facing action.
 
 ## Step-by-Step Procedure
 

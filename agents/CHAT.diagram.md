@@ -109,4 +109,14 @@ sequenceDiagram
     Note right of Switch: "Security gate sprint 8:<br/>No blocking findings.<br/>The change removes a way<br/>to resend a possibly<br/>used counter and clears<br/>uid/cmac from the addre…"
     Morpheus->>Mouse: "lead handoff"
     Note right of Morpheus: "Sprint 8 review passed:<br/>contract and page now<br/>agree (timeout = tap<br/>again). Committing on<br/>sprint/8-timeout-retap.<br/>@Mouse sprint 8 closed"
+    Note over User,Trin: 📅 2026-12-01
+    User->>All: "request"
+    Note right of User: "init"
+    Bob->>All: "init"
+    Note right of Bob: "Bob Protocol<br/>initialized. Team ready.<br/>Last record: tto v0.1.0<br/>published to Forgejo<br/>2026-11-20, sprint 10<br/>merged. Deploy prep was<br/>interrupte…"
+    Note over User,Trin: 📅 2026-12-02
+    User->>Mouse: "request"
+    Note right of User: "@mouse status check<br/>please"
+    Mouse->>All: "sm status"
+    Note right of Mouse: "Status: no active sprint<br/>(task.md is Sprint 8,<br/>stale, sprints 9-10<br/>merged). Active: deploy<br/>prep, Tank running<br/>image-check/compose-<br/>smoke, li…"
 ```

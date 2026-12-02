@@ -1,6 +1,7 @@
 ---
 name: bloop
-description: Work-Loops conductor and catalog. Autonomous multi-persona execution loops for features (*impl), bugfixes (*fix), refactoring (*refactor), spikes (*spike), UAT (*uat), deployments (*deploy), and agent/skill evaluation (*judge).
+description: Work-Loops conductor and catalog. Use when running autonomous multi-persona execution loops for features (*impl), bugfixes (*fix), refactoring (*refactor), spikes (*spike), UAT (*uat), deployments (*deploy), or agent/skill evaluation (*judge).
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Top-level conductor and catalog for Bob Work-Loops (autonomous multi-persona execution chains).
@@ -41,6 +42,25 @@ In the Bob Protocol SDLC hierarchy, **Planning Loops** (`epic` $\rightarrow$ `st
 | **UAT** | `*uat <scope>` | Crispin & Gregory (*Agile Testing*) | **Real-World Experience**: Evaluates whole user journey against acceptance criteria & UX rubrics. | [skills/uat](uat/SKILL.md) |
 | **Deploy** | `*deploy <env>` | Humble & Farley (*Continuous Delivery*) | **Pipeline as Code**: Driven through Makefile targets in `docs/SDLC.md` + post-deploy smoke test. | [skills/deploy](deploy/SKILL.md) |
 | **Agent/Skill Quality** | `*judge <persona-or-skill>` | Eval-driven development | **Evidence-Led Revision**: Run a fixed scenario and rubric, fix diagnosed behavior, then verify in a fresh fixture; never retry unchanged prompts until green. | [skills/judge](judge/SKILL.md) |
+
+---
+
+## Subagent Execution (conductor + persona subagents)
+
+Work loops run as a **conductor** (the main session) driving **persona subagents** (`.claude/agents/<persona>.md`, started with the Agent tool, `subagent_type` = persona name in lowercase: `neo`, `trin`, `switch`, `morpheus`, `tank`, `smith`, `oracle`, `mouse`, `cypher`, `bob`). Each persona step in a loop is one subagent run.
+
+**Conductor responsibilities**
+1. Launch one subagent per loop step, **foreground and in order** (each step depends on the previous handoff). Run steps in parallel only when they are independent gates reading the same finished work (e.g. Switch, Tank and Smith gates after Trin passes).
+2. Give each subagent a self-contained brief: loop name and step, phase/issue/target, files and docs to read, the exact `*command` to run, and the expected outcome. Subagents start cold and do not see this conversation.
+3. After each run, read the subagent's result and the handoff it posted to `agents/CHAT.md`; decide the next step from that, not from assumption.
+4. Own everything the subagents must not: the anti-loop counter (retries, Oracle consult, user escalation), user confirmations (e.g. diagnosis sign-off in `*fix`, UAT sign-off), `task.md` updates, and any outward-facing or hard-to-reverse action (publishing, pushing, deleting). Never delegate those.
+5. Skip subagents for trivial changes (see Consolidation for Minor Changes) and run inline.
+
+**Subagent responsibilities** (include in every brief)
+- Read `agents/<name>/state.md` and the bottom of `agents/CHAT.md`, perform ONE focused action, save `state.md`, post the handoff with `bobp chat`, and return a short summary (what was done, result, next persona).
+- A subagent cannot ask the user. If blocked or a decision is needed, stop and return the question to the conductor.
+- Do not start further subagents; hand off through `CHAT.md` and the returned summary.
+- Report failures with exact logs; do not retry the same approach.
 
 ---
 

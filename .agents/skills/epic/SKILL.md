@@ -1,6 +1,7 @@
 ---
 name: epic
-description: Strategic epic and shaping planning loop. Frames the business problem, defines appetite, models domain boundaries, and charts milestone roadmaps without premature line-level coding.
+description: Strategic epic and shaping planning loop. Use when framing a business problem, defining appetite, modeling domain boundaries, and charting milestone roadmaps before story slicing (*plan epic).
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Epic planning and shaping loop: defines problem boundaries, appetite, domain concepts, and milestone roadmap.
@@ -57,6 +58,10 @@ flowchart TD
 ```
 
 ---
+
+## Subagent Execution
+
+Run each persona step below as its own subagent, driven by the conductor, as defined in [bloop: Subagent Execution](../bloop/SKILL.md). The conductor keeps user sign-offs, the anti-loop counter and any outward-facing action.
 
 ## Step-by-Step Procedure
 

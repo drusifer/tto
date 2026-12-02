@@ -1,6 +1,7 @@
 ---
 name: prep-clear
-description: Prepare active persona and workspace state before clearing or compacting LLM context. Flushes in-flight decisions, records completed items, writes an explicit cold-start resume plan to state.md, and posts a checkpoint to CHAT.md.
+description: Prepare active persona and workspace state before clearing or compacting LLM context. Use when approaching context limits or before switching personas (*prep-clear) to save state.md and post a CHAT.md checkpoint.
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Prepares the active agent persona and workspace state before clearing, compacting, or resetting LLM context.
@@ -63,7 +64,7 @@ Determine which persona is currently executing work:
 - If between tasks or coordinating sprints: **Mouse** (`*sm`) or **Bob** (`*prompt`) handles the checkpoint.
 
 ### 2. Flush Working Memory to `agents/[persona]/state.md`
-Update the active persona's single state file (`agents/[persona]/state.md`) across all three mandatory sections:
+Update the active persona's single state file (`agents/[persona]/state.md`, following `agents/templates/_template_state.md` and its `STATE` check) across all three mandatory sections:
 
 #### A. `## Context`
 - Record all critical discoveries, architectural constraints, API contracts, or bug root causes identified during the session.
